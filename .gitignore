@@ -54,6 +54,7 @@ venv.bak/
 # IDEs
 .idea/
 .vscode/
+.claude/
 *.swp
 *.swo
 
@@ -61,9 +62,10 @@ venv.bak/
 .DS_Store
 Thumbs.db
 
-# Raw large dataset folders (ignore contents except instructions.txt)
+# Raw large dataset folders (ignore contents except instructions.txt and Southeast 2030 MidCase files)
 Cambium_Hourly_Data_raw/*
 !Cambium_Hourly_Data_raw/instructions.txt
+!Cambium_Hourly_Data_raw/Cambium24_MidCase_hourly_p*.csv
 
 # Weather large dataset folders (ignore contents except instructions.txt)
 Weather_Data_raw/Baseline/*
@@ -73,6 +75,12 @@ Weather_Data_raw/Extreme_Winter/*
 Weather_Data_raw/Extreme_Summer/*
 !Weather_Data_raw/Extreme_Summer/instructions.txt
 
+# HP sizing examples: not yet ready to share, holding until that topic is revisited
+Load_Profiles_raw/HP_Sizing_Examples/
 
 
 
+
+
+# Scratch & temporary development scripts
+scratch/

@@ -18,783 +18,423 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Premium Custom CSS styling for metric cards and containers
-st.markdown(
-    """<style>
-/* Metric styling */
-[data-testid="stMetricValue"] {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #0D9488; /* Sleek teal color for key figures */
-}
-[data-testid="stMetricLabel"] {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #4B5563;
-}
-div[data-testid="metric-container"] {
-    background-color: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    padding: 15px 18px;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-    transition: transform 0.2s ease-in-out;
-}
-div[data-testid="metric-container"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05);
-}
-/* Style tables and graphs */
-[data-testid="stDataFrame"] {
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    overflow: hidden;
-}
-.badge {
-    display: inline-block;
-    padding: 0.35em 0.65em;
-    font-size: 0.85em;
-    font-weight: 700;
-    line-height: 1;
-    text-align: center;
-    white-space: nowrap;
-    vertical-align: baseline;
-    border-radius: 0.375rem;
-}
-.badge-success {
-    color: #fff;
-    background-color: #15803d;
-}
-.badge-warning {
-    color: #854d0e;
-    background-color: #fef08a;
-    border: 1px solid #eab308;
-}
-.badge-danger {
-    color: #fff;
-    background-color: #b91c1c;
-}
-</style>""",
-    unsafe_allow_html=True
+# Premium Custom CSS styling — sourced from config.py
+from config import (
+    CUSTOM_CSS,
+    SCENARIO_OPTIONS, SCENARIO_DESCRIPTIONS, CAMBIUM_DOC_URL,
+    PLANNING_YEAR_OPTIONS, DEFAULT_PLANNING_YEAR_INDEX,
+    WEATHER_CASE_OPTIONS, STATE_OPTIONS, DEFAULT_STATES,
+    DEFAULT_CAP_VALUE, DEFAULT_TRANS_VALUE, DEFAULT_DIST_VALUE, DEFAULT_CARBON_TAX,
+    CAP_VALUE_RANGE, TRANS_VALUE_RANGE, DIST_VALUE_RANGE, CARBON_TAX_RANGE,
+    DEFAULT_ASSET_LIFE, DEFAULT_DISCOUNT_RATE, DEFAULT_ESCALATION_RATE,
+    DEFAULT_RETAIL_ESCALATION, DEFAULT_DEGRADATION_RATE,
+    DEFAULT_CAPACITY_ESCALATION, DEFAULT_START_YEAR,
+    ESCALATION_MODES, DEFAULT_ESCALATION_MODE,
+    ESCALATION_MODE_CAMBIUM_TRAJECTORY, ESCALATION_MODE_FLAT_RATE,
+    DEFAULT_CAMBIUM_MILESTONES,
+    NON_CAMBIUM_ESCALATION_SCENARIOS, DEFAULT_ESCALATION_SCENARIO,
+    ESCALATION_SCENARIO_BASE, ESCALATION_SCENARIO_HIGH, ESCALATION_SCENARIO_LOW,
+    ESCALATION_SCENARIO_CUSTOM, get_escalation_scenario_adders,
+    DEFAULT_GROSS_MEASURE_COST, DEFAULT_UTILITY_INCENTIVE, DEFAULT_UTILITY_ADMIN_COST,
+    DEFAULT_UTILITY_ONGOING_OM, DEFAULT_CUSTOMER_ONGOING_OM,
+    DEFAULT_DR_HOURS_PER_YEAR, DEFAULT_DR_SEASON, DR_SEASON_OPTIONS,
+    DEFAULT_DR_MAX_HOURS_PER_DAY, DEFAULT_DR_CAPACITY_KW,
+    DEFAULT_DR_PERFORMANCE_FACTOR, DR_PERFORMANCE_FACTOR_RANGE,
+    TARIFF_OPTIONS, GRID_COMPONENTS, WEEK_WINDOWS, COLORS,
+    WEATHER_SENSITIVITY_STRONG, WEATHER_SENSITIVITY_MODERATE,
+    get_weather_sensitivity_style,
+    EXAMPLE_BUILDINGS, ratio_card_html, financial_metric_card_html,
+    SOUTHEAST_PEAKER_PRESETS, SOUTHEAST_TD_PRESETS, DEFAULT_TD_PRESET,
+    CWF_METHOD_OPTIONS, FEEDER_TYPE_OPTIONS,
+    TOOL_DISCLAIMER_TEXT, TOOL_DISCLAIMER_HTML,
+    SOUTHEAST_STATES, REGIONAL_PRESET_DISCLOSURE,
+    AVAILABLE_EIA_STRESS_YEARS, DEFAULT_EIA_STRESS_YEAR,
+    SYSTEM_STRESS_CWF_LABEL, CAMBIUM_NET_DEMAND_CWF_LABEL, CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL, DEFAULT_SYSTEM_STRESS_PERCENTILE,
+    SYSTEM_STRESS_PERCENTILE_RANGE, PROFILE_YEAR_BASIS_OPTIONS,
+    PROFILE_INTERVAL_CONVENTION_OPTIONS, DEFAULT_PROFILE_INTERVAL_CONVENTION,
+    STANDARD_UTC_OFFSET_OPTIONS, STATE_TIMEZONE_METADATA,
+    STATE_UTILITY_BENCHMARKS, get_state_capacity_benchmark, refresh_capacity_benchmarks,
+)
+from serc_capacity_cost import SERCCapacityModel
+from visualizations import (
+    build_weekly_overlay_chart,
+    build_weekly_load_and_temp_chart,
+    build_weekly_grid_economics_chart,
+    build_annual_avoided_cost_chart,
+    build_winter_summer_comparison_chart,
+    build_lifetime_npv_chart,
+    build_cost_duration_chart,
+    build_top_risk_hours_chart,
+    build_hour_month_heatmap,
+    build_day_hour_heatmap,
+    build_cumulative_cost_chart,
+    plot_peaker_carrying_cost_breakdown,
+    plot_southeast_cwf_distribution,
+    build_seasonal_grid_risk_chart,
+    plot_feeder_vs_system_load,
+    build_economic_balance_chart,
+    build_two_sided_cost_effectiveness_chart,
+    plot_system_stress_vs_weather_cwf_comparison,
+    build_npv_waterfall_bridge_chart,
+)
+from calculations import (
+    calculate_avoided_costs,
+    dispatch_dr_program,
+    calculate_cost_effectiveness_tests,
+    calculate_regulated_fcr,
+    calculate_ct_carrying_cost,
+    calculate_southeast_dual_peak_cwf,
+    calculate_cwf_temperature_exceedance,
+    calculate_cwf_lolp_proxy,
+    calculate_cwf_top_n,
+    calculate_cwf_peaker_rent,
+    calculate_feeder_pcaf_weights,
+    find_peak_week,
+    calculate_upper_tail_stress_weights,
+    combine_ba_weights_to_state_portfolio,
+    calculate_system_stress_capacity_metrics,
+    interpolate_cambium_milestone_8760,
+    calculate_multi_year_avoided_costs_and_npv,
+    calculate_annual_capacity_savings,
+    build_annual_escalated_values_table,
+    build_reproducible_npv_bridge,
+)
+from system_stress_data import (
+    evaluate_system_stress_capacity_proxy,
+    resolve_profile_time_basis,
+    parse_weather_year_from_case,
+)
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+
+
+# ==============================================================================
+# PROJECT MODULE IMPORTS
+# ==============================================================================
+# These modules were extracted from app.py to keep calculation logic and data
+# I/O separate from the Streamlit UI. Each module is Streamlit-free and can be
+# tested, imported, or reused independently.
+#
+#   config.py       - Default parameters, option lists, CSS, color palette.
+#                     Imported above (before page config).
+#
+#   calculations.py - Grid avoided cost engine + DR dispatch (pure math, no I/O)
+#                     See: calculate_avoided_costs(), dispatch_dr_program()
+#
+#   billing.py      - URDB-compliant retail billing engine + tariff data
+#                     See: calculate_urdb_bill(), GP_R31_URDB, AL_FD_URDB,
+#                          AL_FDD_URDB, AL_RTA_URDB, AL_RTA_E_URDB
+#
+#   data_loaders.py - All file I/O, data ingestion, and mock generators:
+#                     * Cambium CSV scanner + column mapping engine
+#                     * CWFT loader/generator  (default is MOCK placeholder)
+#                     * Load profile loader/generator (default is MOCK)
+#                     * Weather file loader (.epw / .csv, real files supported)
+#                     * URDB API fetch (live tariff download from NLR)
+#                     * Mock state data generator (for dev/testing only)
+#                     See: load_and_aggregate_data(), load_cwft_from_csv(),
+#                          load_load_profiles_from_csv(), fetch_urdb_rate(), etc.
+#
+#   visualizations.py - Plotly chart builder functions (pure Plotly, no Streamlit).
+#                       Each function returns a go.Figure for st.plotly_chart().
+#                       Imported above (before page config).
+#
+# All modules are tested in tests/test_calculations.py.
+# Run: python -m pytest
+# ==============================================================================
+from calculations import calculate_avoided_costs, dispatch_dr_program
+from billing import (
+    calculate_urdb_bill,
+    get_hourly_energy_rate,
+    GP_R31_URDB,
+    AL_FD_URDB,
+    AL_FDD_URDB,
+    AL_RTA_URDB,
+    AL_RTA_E_URDB,
+    DUKE_RES_URDB,
+    TVA_LPC_URDB,
+    MS_RS_URDB,
+    ENTERGY_RS_URDB,
+    SOUTHEAST_AVG_URDB,
+    DAKOTA_BLENDED_TOU_URDB,
+)
+from data_loaders import (
+    INPUT_DIRECTORY,
+    generate_default_cwft_file,
+    load_cwft_from_csv,
+    load_cwft_file,
+    generate_default_load_profiles_file,
+    load_load_profiles_from_csv,
+    get_load_profile_warnings,
+    generate_mock_state_file,
+    file_matches_scenario,
+    parse_cambium_columns,
+    load_custom_weather_file,
+    load_and_aggregate_data,
+    fetch_urdb_rate,
+    load_wmo_station_lookup,
+    sanitize_filepath,
+    load_cambium_net_demand_stress_weights,
+    check_missing_cambium_milestones,
+    load_cambium_milestones,
+)
+from cambium_downloader import (
+    check_missing_cambium_data,
+    download_cambium_data,
+    STATE_TO_BALANCING_AREAS,
+    check_missing_cambium_gea_data_for_states,
+    download_cambium_gea_data,
+    download_missing_cambium_gea_data,
+    download_missing_cambium_milestones,
 )
 
 # ==============================================================================
-# PRE-PACKAGED LOCAL URDB TARIFS
+# DATA LOADING & FILE GENERATION - imported from data_loaders.py
 # ==============================================================================
-GP_R31_URDB = {
-    "name": "Georgia Power - Schedule R-31 (Residential)",
-    "fixedcharge": 16.48, # includes riders: $14.00/mo base * 1.177209 rider multiplier
-    "energyratewindow": [
-        [0]*24, [0]*24, [0]*24, [0]*24, [0]*24, # Jan - May (Winter = Period 0)
-        [1]*24, [1]*24, [1]*24, [1]*24,         # Jun - Sep (Summer = Period 1)
-        [0]*24, [0]*24, [0]*24                  # Oct - Dec (Winter = Period 0)
-    ],
-    "energyratestructure": [
-        [{"rate": 0.142062}], # Period 0: Winter rate (8.2116¢ base + 3.8561¢ FCR) * 1.177209 riders
-        [
-            {"max": 650.0, "rate": 0.148101}, # Summer Tier 1 (8.7738¢ base + 3.8069¢ FCR) * 1.177209 riders
-            {"max": 350.0, "rate": 0.216379}, # Summer Tier 2 (14.5738¢ base + 3.8069¢ FCR) * 1.177209 riders
-            {"rate": 0.222371}                 # Summer Tier 3 (15.0828¢ base + 3.8069¢ FCR) * 1.177209 riders
-        ] # Period 1: Summer tiered blocks
-    ]
-}
-
-AL_FD_URDB = {
-    "name": "Alabama Power - Rate FD (Family Dwelling)",
-    "fixedcharge": 15.58, # $14.50/mo base + $1.08/mo NDR (averaging $13.00/yr)
-    "energyratewindow": [
-        [0]*24, [0]*24, [0]*24, [0]*24, [0]*24, # Jan - May (Winter = Period 0)
-        [1]*24, [1]*24, [1]*24, [1]*24,         # Jun - Sep (Summer = Period 1)
-        [0]*24, [0]*24, [0]*24                  # Oct - Dec (Winter = Period 0)
-    ],
-    "energyratestructure": [
-        [
-            {"max": 750.0, "rate": 0.150384}, # Winter Tier 1 (12.4384¢ base + 2.600¢ ECR)
-            {"rate": 0.138384}                 # Winter Tier 2 (11.2384¢ base + 2.600¢ ECR)
-        ], # Period 0: Winter tiered blocks
-        [
-            {"max": 1000.0, "rate": 0.150384}, # Summer Tier 1 (12.4384¢ base + 2.600¢ ECR)
-            {"rate": 0.152913}                  # Summer Tier 2 (12.6913¢ base + 2.600¢ ECR)
-        ] # Period 1: Summer tiered blocks
-    ]
-}
-
+# All data I/O has been moved to data_loaders.py. Here is what is imported
+# and what each function does:
+#
+#   INPUT_DIRECTORY          './Cambium_Hourly_Data_raw' - where raw NLR CSVs live
+#
+#   generate_default_cwft_file(filepath)
+#       MOCK - Generates a synthetic Southeast dual-peak CWFT CSV
+#       (45% winter morning / 55% summer afternoon risk split).
+#       Status: Placeholder. Must be replaced with real utility/ISO data.
+#
+#   load_cwft_from_csv(filepath)
+#       REAL - Loads and validates a CWFT CSV (8760 rows, sum-to-1).
+#
+#   generate_default_load_profiles_file(filepath)
+#       MOCK - Generates synthetic heat pump load profiles.
+#       Status: Placeholder. Replace with real EnergyPlus prototype models.
+#
+#   load_load_profiles_from_csv(filepath)
+#       REAL - Loads and validates a load profiles CSV (8760 rows).
+#
+#   generate_mock_state_file(filepath, state_code, scenario)
+#       MOCK - Generates synthetic Cambium-like hourly data for dev/testing.
+#
+#   file_matches_scenario(filepath, scenario)
+#       REAL - Checks if a simplified-format CSV matches the selected scenario.
+#
+#   parse_cambium_columns(df)
+#       REAL - Dynamic column mapping engine for NLR naming conventions.
+#
+#   load_custom_weather_file(weather_case)
+#       REAL - Loads .epw or .csv weather files from Weather_Data_raw/.
+#
+#   load_and_aggregate_data(target_states, scenario, weather_case, ...)
+#       REAL - Main ingestion pipeline. @st.cache_data applied below.
+#
+#   fetch_urdb_rate(rate_label, api_key)
+#       REAL - Live API call to NLR OpenEI URDB for tariff download.
+#
+# Full implementations: data_loaders.py
 # ==============================================================================
-# MOCK SETUP & FILE GENERATORS
-# ==============================================================================
-INPUT_DIRECTORY = "./Cambium_Hourly_Data_raw"
 
-def generate_default_cwft_file(filepath="CWFT.csv"):
-    """
-    MOCK CWFT FILE GENERATOR:
-    Creates a default 8760-hour Southeast Dual-Peak Capacity Worth Factor Table (CWFT)
-    CSV file in the main directory if it doesn't exist.
-    """
-    if not os.path.exists(filepath):
-        os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
-        cwft = np.zeros(8760)
-        winter_hours = []
-        summer_hours = []
-        
-        for h in range(1, 8761):
-            if h <= 1440 and (h % 24 in [6, 7, 8, 9]):
-                winter_hours.append(h - 1)
-            elif 4345 <= h <= 5832 and (h % 24 in [14, 15, 16, 17, 18]):
-                summer_hours.append(h - 1)
-                
-        # Distribute risk (45% winter, 55% summer)
-        cwft[winter_hours] = 0.45 / len(winter_hours)
-        cwft[summer_hours] = 0.55 / len(summer_hours)
-        
-        df = pd.DataFrame({
-            'Hour': np.arange(1, 8761),
-            'CWFT': cwft
-        })
-        df.to_csv(filepath, index=False)
-    return filepath
+# Apply Streamlit caching to the data pipeline at the app level.
+# data_loaders.py is Streamlit-free, so we wrap the import here.
+load_and_aggregate_data = st.cache_data(load_and_aggregate_data)
+load_wmo_station_lookup = st.cache_data(load_wmo_station_lookup)
+load_cambium_milestones = st.cache_data(load_cambium_milestones)
+load_cambium_net_demand_stress_weights = st.cache_data(load_cambium_net_demand_stress_weights)
+load_load_profiles_from_csv = st.cache_data(load_load_profiles_from_csv)
+load_cwft_file = st.cache_data(load_cwft_file)
+check_missing_cambium_milestones = st.cache_data(check_missing_cambium_milestones)
+check_missing_cambium_data = st.cache_data(check_missing_cambium_data)
 
 
-def load_cwft_from_csv(filepath):
-    try:
-        df = pd.read_csv(filepath)
-        if 'CWFT' not in df.columns:
-            raise ValueError("The CWFT CSV file must contain a 'CWFT' column.")
-        if len(df) != 8760:
-            raise ValueError(f"The CWFT file must contain exactly 8760 rows (found {len(df)}).")
-            
-        cwft_array = df['CWFT'].to_numpy()
-        cwft_sum = cwft_array.sum()
-        if not np.isclose(cwft_sum, 1.0, atol=1e-3):
-            cwft_array = cwft_array / cwft_sum
-        return cwft_array
-    except Exception as e:
-        raise ValueError(f"Failed to parse CWFT CSV: {str(e)}")
+# Modal dialog popup for seasonal grid risk diurnal profiles
+if hasattr(st, "dialog"):
+    @st.dialog("Seasonal Cumulative Grid Risk by Hour", width="large")
+    def popup_seasonal_grid_risk(cwf_arr=None, dts=None, winter_share=None):
+        if cwf_arr is None:
+            cwf_arr = st.session_state.get("_last_cwft_array")
+            dts = st.session_state.get("_last_datetime_series")
 
+        layout_view = st.radio(
+            "View Scaling",
+            ["Stacked by Season (Independent Scale)", "Combined 24-Hr Overlay"],
+            index=0,
+            horizontal=True,
+            key="modal_risk_chart_scaling_toggle",
+        )
+        mode = "subplots" if "Stacked" in layout_view else "grouped"
 
-def generate_default_load_profiles_file(filepath="load_profiles.csv"):
-    if not os.path.exists(filepath):
-        os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
-        hours = np.arange(1, 8761)
-        np.random.seed(88)
-        
-        std_load = np.random.uniform(0.8, 1.2, 8760)
-        he_load = np.random.uniform(0.5, 0.8, 8760)
-        
-        for h in hours:
-            if h <= 1440 and (h % 24 in [6, 7, 8, 9]):
-                std_load[h-1] = np.random.uniform(4.5, 6.5)
-                he_load[h-1] = np.random.uniform(2.0, 3.2)
-            elif 4345 <= h <= 5832 and (h % 24 in [14, 15, 16, 17, 18]):
-                std_load[h-1] = np.random.uniform(2.5, 3.5)
-                he_load[h-1] = np.random.uniform(1.4, 2.2)
-                
-        df = pd.DataFrame({
-            'Hour': hours,
-            'Standard_Heat_Pump_kW': std_load,
-            'High_Efficiency_Heat_Pump_kW': he_load
-        })
-        df.to_csv(filepath, index=False)
-    return filepath
+        fig_modal = build_seasonal_grid_risk_chart(
+            cwf_array=cwf_arr,
+            datetime_series=dts,
+            normalize_per_season=False,
+            winter_share=winter_share,
+            layout_mode=mode,
+            height=580 if mode == "subplots" else 460,
+        )
 
+        traces = [t for t in fig_modal.data if t.type == "bar"]
+        w_peak_val = max(traces[0].y) if len(traces) > 0 and len(traces[0].y) > 0 else 0.0
+        w_peak_hr = traces[0].x[list(traces[0].y).index(w_peak_val)] if w_peak_val > 0 else None
 
-def load_load_profiles_from_csv(filepath):
-    try:
-        df = pd.read_csv(filepath)
-        if 'Hour' not in df.columns:
-            raise ValueError("The Load Profiles CSV must contain an 'Hour' column.")
-        if len(df) != 8760:
-            raise ValueError(f"The Load Profiles CSV must contain exactly 8760 rows (found {len(df)}).")
-            
-        profile_cols = [col for col in df.columns if col != 'Hour']
-        if not profile_cols:
-            raise ValueError("The Load Profiles CSV must contain at least one load profile column.")
-            
-        for col in profile_cols:
-            df[col] = pd.to_numeric(df[col], errors='raise')
-        return df
-    except Exception as e:
-        raise ValueError(f"Failed to parse Load Profiles CSV: {str(e)}")
+        s_peak_val = max(traces[1].y) if len(traces) > 1 and len(traces[1].y) > 0 else 0.0
+        s_peak_hr = traces[1].x[list(traces[1].y).index(s_peak_val)] if s_peak_val > 0 else None
 
+        sh_peak_val = max(traces[2].y) if len(traces) > 2 and len(traces[2].y) > 0 else 0.0
+        sh_peak_hr = traces[2].x[list(traces[2].y).index(sh_peak_val)] if sh_peak_val > 0 else None
 
-def generate_mock_state_file(filepath, state_code, scenario):
-    """
-    SAFETY NET DATA GENERATOR:
-    Simulates a standard 8760-hour utility dataset capturing the distinct dual-peaking 
-    load characteristics of the Southeastern United States.
-    Outputs standard NREL Cambium column headers to verify the dynamic mapping engine.
-    """
-    state_seeds = {"AL": 42, "GA": 99, "FL": 101, "TN": 202, "MS": 303, "NC": 404, "SC": 505}
-    seed = state_seeds.get(state_code, 123)
-    np.random.seed(seed)
-    
-    hours = np.arange(1, 8761)
-    
-    if scenario == "HighDemandGrowth":
-        energy_base = np.random.uniform(25.0, 38.0, 8760)
-        carbon_base = np.random.uniform(450.0, 850.0, 8760)
-        winter_spike_range = (80.0, 130.0)
-        summer_spike_range = (70.0, 110.0)
-    elif scenario == "LowCarbonConstraint":
-        energy_base = np.random.uniform(18.0, 28.0, 8760)
-        carbon_base = np.random.uniform(150.0, 450.0, 8760)
-        winter_spike_range = (45.0, 80.0)
-        summer_spike_range = (35.0, 70.0)
-    elif scenario == "LowDemandGrowth":
-        energy_base = np.random.uniform(15.0, 25.0, 8760)
-        carbon_base = np.random.uniform(300.0, 650.0, 8760)
-        winter_spike_range = (50.0, 80.0)
-        summer_spike_range = (40.0, 70.0)
-    else:  # MidCase / Default
-        energy_base = np.random.uniform(20.0, 30.0, 8760)
-        carbon_base = np.random.uniform(350.0, 750.0, 8760)
-        winter_spike_range = (60.0, 90.0)
-        summer_spike_range = (50.0, 80.0)
-    
-    for h in hours:
-        if h <= 1440 and (h % 24 in [6, 7, 8, 9]):
-            energy_base[h-1] = np.random.uniform(*winter_spike_range)
-        elif 4345 <= h <= 5832 and (h % 24 in [14, 15, 16, 17, 18]):
-            energy_base[h-1] = np.random.uniform(*summer_spike_range)
-            
-    # Outputs raw NREL Cambium column headers
-    df = pd.DataFrame({
-        'Hour': hours,
-        'State': state_code,
-        'Scenario': scenario,
-        'lmp_energy': energy_base,
-        'co2_combust': carbon_base
-    })
-    
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    df.to_csv(filepath, index=False)
+        w_tot_sum = sum(traces[0].y) if len(traces) > 0 else 0.0
+        s_tot_sum = sum(traces[1].y) if len(traces) > 1 else 0.0
+        sh_tot_sum = sum(traces[2].y) if len(traces) > 2 else 0.0
 
+        w_label = f"Peak Hr {w_peak_hr}: {w_peak_val:.1f}%" if w_peak_hr is not None else "0%"
+        s_label = f"Peak Hr {s_peak_hr}: {s_peak_val:.1f}%" if s_peak_hr is not None else "0%"
+        sh_label = f"Peak Hr {sh_peak_hr}: {sh_peak_val:.1f}%" if sh_peak_hr is not None else "0%"
 
-def file_matches_scenario(filepath, scenario):
-    filename = os.path.basename(filepath).lower()
-    scenario_clean = scenario.lower()
-    if scenario_clean in filename:
-        return True
-    try:
-        head_df = pd.read_csv(filepath, nrows=5)
-        if 'Scenario' in head_df.columns:
-            if head_df['Scenario'].iloc[0].lower() == scenario_clean:
-                return True
-    except Exception:
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Winter Season Total", f"{w_tot_sum:.1f}%", w_label)
+        k2.metric("Summer Season Total", f"{s_tot_sum:.1f}%", s_label)
+        k3.metric("Shoulder Season Total", f"{sh_tot_sum:.1f}%", sh_label)
+
+        st.plotly_chart(fig_modal, width="stretch")
+else:
+    def popup_seasonal_grid_risk(cwf_arr=None, dts=None, winter_share=None):
         pass
-    return False
-
-# ==============================================================================
-# PIPELINES & CALCULATORS
-# ==============================================================================
-def parse_cambium_columns(df):
-    """
-    NREL CAMBIUM COLUMN MAPPING ENGINE:
-    Audits column names to dynamically map real Cambium variables.
-    """
-    cols = df.columns
-    energy_col = None
-    for name in ['lmp_energy', 'marginal_cost_energy', 'Cambium_Energy_MWh', 'marginal_cost_energy_MWh', 'energy_price']:
-        for col in cols:
-            if name.lower() == col.lower():
-                energy_col = col
-                break
-        if energy_col:
-            break
-            
-    carbon_col = None
-    for name in ['co2_combust', 'marginal_co2_combust', 'Cambium_Carbon_kg_MWh', 'marginal_carbon_kg_MWh', 'carbon_intensity']:
-        for col in cols:
-            if name.lower() == col.lower():
-                carbon_col = col
-                break
-        if carbon_col:
-            break
-            
-    hour_col = None
-    for name in ['hour', 'Hour_Index', 'Hour_of_Year']:
-        for col in cols:
-            if name.lower() == col.lower():
-                hour_col = col
-                break
-        if hour_col:
-            break
-            
-    # Intelligent fallbacks
-    if not energy_col:
-        for col in cols:
-            if 'energy' in col.lower() or 'price' in col.lower() or 'mwh' in col.lower():
-                energy_col = col
-                break
-    if not carbon_col:
-        for col in cols:
-            if 'co2' in col.lower() or 'carbon' in col.lower() or 'kg' in col.lower():
-                carbon_col = col
-                break
-                
-    return hour_col, energy_col, carbon_col
 
 
-def load_custom_weather_file(weather_case):
-    """
-    Looks in Weather_Data_raw/<case_folder>/ for a .epw or .csv file and loads dry-bulb temperature (8760).
-    Returns a numpy array of temperatures in Fahrenheit, or None if no file is found.
-    """
-    case_folder_map = {
-        "2012 (Cambium-aligned baseline)": "Baseline",
-        "Extreme Winter": "Extreme_Winter",
-        "Extreme Summer": "Extreme_Summer"
-    }
-    folder_name = case_folder_map.get(weather_case, "Baseline")
-    target_dir = os.path.join("Weather_Data_raw", folder_name)
-    os.makedirs(target_dir, exist_ok=True)
-    
-    # Search for .epw or .csv files
-    files = []
-    for ext in ["*.epw", "*.csv"]:
-        files.extend(glob.glob(os.path.join(target_dir, ext)))
-        
-    if not files:
-        return None
-        
-    file_path = files[0]  # Take the first matched file
+
+# dispatch_dr_program() has been moved to calculations.py (imported above)
+
+
+def render_annual_trajectory_popover_content(
+    life: int,
+    start_yr: int,
+    u_target: str,
+    cap_val: float,
+    trans_val: float = DEFAULT_TRANS_VALUE,
+    dist_val: float = DEFAULT_DIST_VALUE,
+    carb_tax: float = DEFAULT_CARBON_TAX,
+    cap_add: float = 0.0,
+    td_add: float = 0.0,
+    carb_add: float = 0.0,
+    ret_add: float = 0.0,
+    energy_add: float = 0.0,
+    sc_name: str = "Component Settings",
+    key_suffix: str = "",
+    currency_basis: str = "nominal",
+):
     try:
-        if file_path.lower().endswith(".epw"):
-            # EPW files have 8 header lines, then 8760 data lines.
-            # Temperature is column index 6 (0-indexed), in Celsius.
-            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                lines = f.readlines()
-            data_lines = lines[8:]
-            if len(data_lines) != 8760:
-                data_lines = data_lines[:8760]
-            
-            temps_c = []
-            for line in data_lines:
-                parts = line.split(',')
-                if len(parts) > 6:
-                    temps_c.append(float(parts[6]))
-                else:
-                    temps_c.append(0.0)
-                    
-            temps_c = np.array(temps_c)
-            # Convert to Fahrenheit
-            temps_f = temps_c * 1.8 + 32.0
-            return temps_f
-            
-        elif file_path.lower().endswith(".csv"):
-            df = pd.read_csv(file_path)
-            # Try to find a temperature column
-            temp_col = None
-            for col in df.columns:
-                if any(x in col.lower() for x in ["temperature", "temp", "drybulb", "dry_bulb", "db_temp"]):
-                    temp_col = col
-                    break
-            if temp_col is None:
-                # If no clear header, take the first numeric column that isn't Hour or Hour index
-                numeric_cols = [c for c in df.select_dtypes(include=[np.number]).columns if c.lower() not in ["hour", "hour_index", "datetime"]]
-                if numeric_cols:
-                    temp_col = numeric_cols[0]
-                    
-            if temp_col:
-                temps = df[temp_col].to_numpy()
-                if len(temps) != 8760:
-                    temps = np.resize(temps, 8760)
-                # Smart heuristic: Celsius vs Fahrenheit check
-                # If max temp is < 50, assume Celsius and convert
-                if np.nanmax(temps) < 50.0:
-                    temps = temps * 1.8 + 32.0
-                return temps
-    except Exception as e:
-        st.sidebar.error(f"Error loading custom weather file {os.path.basename(file_path)}: {str(e)}")
-        
-    return None
-
-
-@st.cache_data
-def load_and_aggregate_data(target_states, selected_scenario, weather_case, target_year="2026", planning_year="2040", input_directory=INPUT_DIRECTORY):
-    """
-    INGEST, AGGREGATE & WEATHER INJECTION PIPELINE (Cached):
-    Loads scenario files, maps columns dynamically, aggregates them, and generates temperature shifts.
-    Supports both preprocessed state files and raw NREL Cambium download structures.
-    """
-    os.makedirs(input_directory, exist_ok=True)
-    
-    # Track which states we successfully loaded from real data
-    loaded_states = set()
-    combined_list = []
-    mapped_energy_col = None
-    mapped_carbon_col = None
-    
-    # 1. Search recursively under the raw Cambium directory for all .csv files
-    all_csv_files = []
-    for root, dirs, files in os.walk(input_directory):
-        if any(x in root for x in ["__pycache__"]):
-            continue
-        for file in files:
-            if file.lower().endswith(".csv"):
-                all_csv_files.append(os.path.join(root, file))
-                
-    for file in all_csv_files:
-        try:
-            # Check if this is a raw NREL Cambium file
-            # Read first line without loading rows to see column list
-            first_row_df = pd.read_csv(file, nrows=0)
-            cols = [c.lower() for c in first_row_df.columns]
-            
-            is_raw_nrel = 'project' in cols and 'scenario' in cols and ('state' in cols or 'r' in cols)
-            
-            if is_raw_nrel:
-                # Read metadata from row index 1
-                meta_df = pd.read_csv(file, nrows=1)
-                file_state = str(meta_df['state'].iloc[0]).upper() if 'state' in meta_df.columns else ""
-                file_scenario = str(meta_df['Scenario'].iloc[0]).lower() if 'Scenario' in meta_df.columns else ""
-                # Year column is t
-                file_year = str(meta_df['t'].iloc[0]) if 't' in meta_df.columns else ""
-                
-                # Check if file matches selected scenario, state, and planning year
-                if (file_scenario == selected_scenario.lower() and 
-                    file_state in [s.upper() for s in target_states] and 
-                    file_year == str(planning_year)):
-                    
-                    # Read the hourly data (header is at row index 5)
-                    temp_df = pd.read_csv(file, header=5)
-                    temp_df['State'] = file_state
-                    temp_df['Scenario'] = selected_scenario
-                    temp_df['Hour'] = np.arange(1, 8761)
-                    
-                    loaded_states.add(file_state)
-                    filtered_df = temp_df
-                else:
-                    continue
-            else:
-                # Processed simplified format file
-                if not file_matches_scenario(file, selected_scenario):
-                    continue
-                temp_df = pd.read_csv(file)
-                if 'State' in temp_df.columns:
-                    filtered_df = temp_df[temp_df['State'].isin(target_states)]
-                    for s in filtered_df['State'].unique():
-                        loaded_states.add(str(s).upper())
-                else:
-                    continue
-            
-            if not filtered_df.empty:
-                # Dynamically map headers
-                hr_c, nrel_energy_c, nrel_carbon_c = parse_cambium_columns(filtered_df)
-                if nrel_energy_c:
-                    mapped_energy_col = nrel_energy_c
-                if nrel_carbon_c:
-                    mapped_carbon_col = nrel_carbon_c
-                    
-                rename_dict = {}
-                if nrel_energy_c:
-                    rename_dict[nrel_energy_c] = 'Cambium_Energy_MWh'
-                if nrel_carbon_c:
-                    rename_dict[nrel_carbon_c] = 'Cambium_Carbon_kg_MWh'
-                if hr_c and hr_c != 'Hour':
-                    rename_dict[hr_c] = 'Hour'
-                    
-                filtered_df = filtered_df.rename(columns=rename_dict)
-                
-                if 'Cambium_Energy_MWh' not in filtered_df.columns:
-                    raise ValueError(f"Could not map wholesale energy price in {file}. Found: {list(filtered_df.columns)}")
-                if 'Cambium_Carbon_kg_MWh' not in filtered_df.columns:
-                    raise ValueError(f"Could not map emissions rates in {file}. Found: {list(filtered_df.columns)}")
-                    
-                combined_list.append(filtered_df[['Hour', 'Cambium_Energy_MWh', 'Cambium_Carbon_kg_MWh', 'State']])
-                
-        except Exception as e:
-            # Silently pass for other files
-            pass
-            
-    # Ensure all requested states were successfully loaded from real files
-    missing_states = [s for s in target_states if s.upper() not in loaded_states]
-    if missing_states:
-        raise FileNotFoundError(
-            f"Missing Cambium grid data for state(s): {', '.join(missing_states)} "
-            f"(Scenario: {selected_scenario} | Year: {planning_year}). "
-            "Please download the raw NREL CSV files and place them in the 'Cambium_Hourly_Data_raw' directory."
+        serc_m = SERCCapacityModel()
+        canonical_u = u_target if (u_target in serc_m.benchmarks or u_target.lower() in serc_m.ALIAS_MAP) else "SERC Weighted Composite"
+        proj = serc_m.get_projection(
+            start_year=int(start_yr),
+            end_year=int(start_yr) + int(life) - 1,
+            utility=canonical_u,
+            currency=currency_basis,
+            capacity_escalation_adder=float(cap_add),
+            base_cost_override=float(cap_val),
         )
-        
-    if not combined_list:
-        raise ValueError(f"No source data matched scenario ({selected_scenario}), year ({planning_year}), and states: {target_states}")
-        
-    raw_regional_df = pd.concat(combined_list, ignore_index=True)
-    
-    regional_base = raw_regional_df.groupby('Hour').agg({
-        'Cambium_Energy_MWh': 'mean',
-        'Cambium_Carbon_kg_MWh': 'mean'
-    }).reset_index()
-    
-    # Standard 8760-hour generation, aligned to the target year to preserve weekday/weekend assignments
-    date_range = pd.date_range(start=f"{target_year}-01-01 00:00:00", periods=8760, freq="h")
-    regional_base['Datetime'] = date_range
-    
-    # Peak Capacity Allocation Factor (PCAF) for localized T&D stress (top 100 grid hours)
-    top_100_cutoff = regional_base['Cambium_Energy_MWh'].nlargest(100).min()
-    regional_base['PCAF_Weight'] = 0.0
-    is_peak_hour = regional_base['Cambium_Energy_MWh'] >= top_100_cutoff
-    regional_base.loc[is_peak_hour, 'PCAF_Weight'] = 1.0 / is_peak_hour.sum()
-    
-    assert np.isclose(regional_base['PCAF_Weight'].sum(), 1.0), "PCAF values must sum to 1.0"
-    
-    # --------------------------------------------------------------------------
-    # Weather Profile & Temperature Generation
-    # --------------------------------------------------------------------------
-    hours = regional_base['Hour'].to_numpy()
-    np.random.seed(42)
-    
-    # Try to load custom weather file (.epw or .csv) from Weather_Data_raw/
-    custom_temp = load_custom_weather_file(weather_case)
-    
-    if custom_temp is not None:
-        temperature = custom_temp
-    else:
-        # Fall back to synthetic profile
-        seasonal_temp = 62.0 - 22.0 * np.cos(2 * np.pi * (hours - 360) / 8760)
-        daily_temp = -8.0 * np.cos(2 * np.pi * (hours - 15) / 24)
-        temp_noise = np.random.normal(0, 3.0, 8760)
-        temperature = seasonal_temp + daily_temp + temp_noise
-        
-    energy_price = regional_base['Cambium_Energy_MWh'].to_numpy()
-    
-    cwft_derived = np.zeros(8760)
-    winter_hours = []
-    summer_hours = []
-    for h in range(1, 8761):
-        if h <= 1440 and (h % 24 in [6, 7, 8, 9]):
-            winter_hours.append(h - 1)
-        elif 4345 <= h <= 5832 and (h % 24 in [14, 15, 16, 17, 18]):
-            summer_hours.append(h - 1)
-            
-    if weather_case == "Extreme Winter":
-        if custom_temp is None:
-            cold_snap_mask = (hours >= 120) & (hours <= 180)
-            temperature[cold_snap_mask] -= 22.0
-            
-        winter_morning_mask = (hours <= 1440) & (np.isin(hours % 24, [6, 7, 8, 9]))
-        energy_price[winter_morning_mask] *= np.random.uniform(2.2, 3.5, size=winter_morning_mask.sum())
-        
-        if custom_temp is None:
-            energy_price[cold_snap_mask & (np.isin(hours % 24, [6, 7, 8, 9]))] *= 2.0
-            
-        cwft_derived[winter_hours] = 0.80 / len(winter_hours)
-        cwft_derived[summer_hours] = 0.20 / len(summer_hours)
-        
-    elif weather_case == "Extreme Summer":
-        if custom_temp is None:
-            heatwave_mask = (hours >= 4800) & (hours <= 4860)
-            temperature[heatwave_mask] += 10.0
-            
-        summer_afternoon_mask = (hours >= 4345) & (hours <= 5832) & (np.isin(hours % 24, [14, 15, 16, 17, 18]))
-        energy_price[summer_afternoon_mask] *= np.random.uniform(2.2, 3.5, size=summer_afternoon_mask.sum())
-        
-        if custom_temp is None:
-            energy_price[heatwave_mask & (np.isin(hours % 24, [14, 15, 16, 17, 18]))] *= 2.0
-            
-        cwft_derived[winter_hours] = 0.15 / len(winter_hours)
-        cwft_derived[summer_hours] = 0.85 / len(summer_hours)
-        
-    else:
-        cwft_derived[winter_hours] = 0.45 / len(winter_hours)
-        cwft_derived[summer_hours] = 0.55 / len(summer_hours)
-        
-    regional_base['Temperature_F'] = temperature
-    regional_base['Cambium_Energy_MWh'] = energy_price
-    regional_base['CWFT_derived'] = cwft_derived
-    regional_base['Mapped_Energy_Col'] = mapped_energy_col
-    regional_base['Mapped_Carbon_Col'] = mapped_carbon_col
-    
-    return regional_base
+        cap_sched = dict(zip(proj["year"], proj["gross_ecc_per_kw_yr"]))
+    except Exception as e:
+        st.caption(f"⚠️ Custom trajectory computation note: {e}")
+        cap_sched = None
 
-
-@st.cache_data
-def calculate_avoided_costs(df, cap_value, trans_value, dist_value, carbon_tax, cwft_array):
-    regional_base = df.copy()
-    regional_base['CWFT'] = cwft_array
-    
-    regional_base['Gen_Capacity_Value_MWh'] = cap_value * regional_base['CWFT'] * 1000
-    regional_base['Trans_Value_MWh'] = trans_value * regional_base['PCAF_Weight'] * 1000
-    regional_base['Dist_Value_MWh'] = dist_value * regional_base['PCAF_Weight'] * 1000
-    regional_base['Emissions_Value_MWh'] = (regional_base['Cambium_Carbon_kg_MWh'] / 1000.0) * carbon_tax
-    
-    regional_base['Total_Avoided_Cost_MWh'] = (
-        regional_base['Cambium_Energy_MWh'] +
-        regional_base['Gen_Capacity_Value_MWh'] +
-        regional_base['Trans_Value_MWh'] +
-        regional_base['Dist_Value_MWh'] +
-        regional_base['Emissions_Value_MWh']
+    df_vals = build_annual_escalated_values_table(
+        asset_life=int(life),
+        start_year=int(start_yr),
+        cap_value=float(cap_val),
+        trans_value=float(trans_val),
+        dist_value=float(dist_val),
+        carbon_tax=float(carb_tax),
+        capacity_escalation_rate=2.2,
+        td_escalation_rate=1.0,
+        carbon_escalation_rate=0.0,
+        retail_escalation_rate=2.0,
+        capacity_escalation_adder=float(cap_add),
+        td_escalation_adder=float(td_add),
+        carbon_escalation_adder=float(carb_add),
+        retail_escalation_adder=float(ret_add),
+        energy_escalation_adder=float(energy_add),
+        capacity_cost_schedule=cap_sched,
     )
-    return regional_base
 
-
-def calculate_urdb_bill(load_kw, datetime_series, rate_json):
-    """
-    URDB COMPLIANT BILLING ENGINE:
-    Parses URDB JSON structures (including V3 weekday/weekend schedules) 
-    and applies them to the hourly 8760 load profile.
-    """
-    fixed_charge_monthly = rate_json.get("fixedcharge", 0.0)
-    
-    energy_wd = rate_json.get("energyweekdayschedule", rate_json.get("energyratewindow"))
-    energy_we = rate_json.get("energyweekendschedule", rate_json.get("energyratewindow"))
-    energy_structure = rate_json.get("energyratestructure")
-    
-    demand_wd = rate_json.get("demandweekdayschedule", rate_json.get("demandratewindow"))
-    demand_we = rate_json.get("demandweekendschedule", rate_json.get("demandratewindow"))
-    demand_structure = rate_json.get("demandratestructure")
-    
-    months = datetime_series.dt.month.to_numpy()
-    hours = datetime_series.dt.hour.to_numpy()
-    dayofweek = datetime_series.dt.dayofweek.to_numpy() # 0=Mon, 6=Sun
-    
-    total_bill = 0.0
-    monthly_bills = []
-    
-    for m in range(1, 13):
-        mask = months == m
-        if not mask.any():
-            continue
-            
-        m_load = load_kw[mask]
-        m_hours = hours[mask]
-        m_dow = dayofweek[mask]
-        
-        # 1. Fixed monthly charge
-        m_bill = fixed_charge_monthly
-        
-        # 2. Energy charge
-        if energy_structure is not None and energy_wd is not None and energy_we is not None:
-            period_usage = {}
-            for i, kw in enumerate(m_load):
-                hr = m_hours[i]
-                dow = m_dow[i]
-                period_idx = energy_we[m - 1][hr] if dow >= 5 else energy_wd[m - 1][hr]
-                period_usage[period_idx] = period_usage.get(period_idx, 0.0) + kw
-                
-            for period_idx, kwh in period_usage.items():
-                if period_idx < len(energy_structure):
-                    tiers = energy_structure[period_idx]
-                    remaining_kwh = kwh
-                    tier_charge = 0.0
-                    for tier in tiers:
-                        tier_max = tier.get("max", float("inf"))
-                        tier_rate = tier.get("rate", 0.0) + tier.get("adj", 0.0)
-                        
-                        kwh_in_tier = min(remaining_kwh, tier_max)
-                        tier_charge += kwh_in_tier * tier_rate
-                        remaining_kwh -= kwh_in_tier
-                        if remaining_kwh <= 0:
-                            break
-                    m_bill += tier_charge
-                    
-        # 3. Demand charge
-        if demand_structure is not None and demand_wd is not None and demand_we is not None:
-            period_peaks = {}
-            for i, kw in enumerate(m_load):
-                hr = m_hours[i]
-                dow = m_dow[i]
-                period_idx = demand_we[m - 1][hr] if dow >= 5 else demand_wd[m - 1][hr]
-                period_peaks[period_idx] = max(period_peaks.get(period_idx, 0.0), kw)
-                
-            for period_idx, peak_kw in period_peaks.items():
-                if period_idx < len(demand_structure):
-                    tiers = demand_structure[period_idx]
-                    remaining_kw = peak_kw
-                    tier_charge = 0.0
-                    for tier in tiers:
-                        tier_max = tier.get("max", float("inf"))
-                        tier_rate = tier.get("rate", 0.0) + tier.get("adj", 0.0)
-                        
-                        kw_in_tier = min(remaining_kw, tier_max)
-                        tier_charge += kw_in_tier * tier_rate
-                        remaining_kw -= kw_in_tier
-                        if remaining_kw <= 0:
-                            break
-                    m_bill += tier_charge
-                    
-        total_bill += m_bill
-        monthly_bills.append(m_bill)
-        
-    return total_bill, np.array(monthly_bills)
-
-
-def fetch_urdb_rate(rate_label, api_key="DEMO_KEY"):
-    """
-    URDB API DOWNLOAD ENGINE:
-    Retrieves rate structure dynamically from the NREL OpenEI URDB API.
-    """
-    url = f"https://api.openei.org/utility_rates?version=3&format=json&api_key={api_key}&detail=full&getpage={rate_label}"
-    try:
-        req = urllib.request.Request(
-            url, 
-            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
-        )
-        with urllib.request.urlopen(req, timeout=10) as response:
-            data = json.loads(response.read().decode('utf-8'))
-            items = data.get("items", [])
-            if items:
-                return items[0]
-            else:
-                raise ValueError(f"No rate found matching label: {rate_label}")
-    except Exception as e:
-        raise ConnectionError(f"Failed to connect to NREL URDB API: {str(e)}")
-
-
-def dispatch_dr_program(datetime_series, cwft_array, dr_hours_per_year, season_name, max_hours_per_day, dr_capacity_kw, baseline_load):
-    months = datetime_series.dt.month
-    eligible_mask = np.ones(8760, dtype=bool)
-    
-    if season_name == "Summer Only (Jun-Sep)":
-        eligible_mask = np.isin(months, [6, 7, 8, 9])
-    elif season_name == "Winter Only (Oct-May)":
-        eligible_mask = np.isin(months, [10, 11, 12, 1, 2, 3, 4, 5])
-        
-    eligible_indices = np.where(eligible_mask)[0]
-    sorted_eligible = eligible_indices[np.argsort(-cwft_array[eligible_indices])]
-    
-    selected_hours = []
-    daily_counts = {}
-    dates = datetime_series.dt.date.to_numpy()
-    
-    for idx in sorted_eligible:
-        date = dates[idx]
-        count = daily_counts.get(date, 0)
-        if count < max_hours_per_day:
-            selected_hours.append(idx)
-            daily_counts[date] = count + 1
-            if len(selected_hours) >= dr_hours_per_year:
-                break
-                
-    dr_reduction = np.zeros(8760)
-    for idx in selected_hours:
-        dr_reduction[idx] = min(dr_capacity_kw, baseline_load[idx])
-    return dr_reduction, selected_hours
+    st.markdown(f"##### 📈 Annual Unit Value Trajectory ({int(life)}-Year Asset Life)")
+    st.caption(
+        f"**Utility / Resource:** {u_target} &nbsp;|&nbsp; **Escalation Case:** {sc_name} &nbsp;|&nbsp; "
+        f"**Horizon:** {int(start_yr)}–{int(start_yr) + int(life) - 1}"
+    )
+    st.caption(
+        "Shows baseline values escalating year-by-year across product life: Capacity compounding at 2.2% annual GDP deflator + adder, T&D at 1.0% + adder, and retail at 2.0% + adder."
+    )
+    fmt_map = {
+        "Capacity ECC ($/kW-yr)": "${:,.2f}",
+        "Transmission ($/kW-yr)": "${:,.2f}",
+        "Distribution ($/kW-yr)": "${:,.2f}",
+        "Carbon Tax ($/ton)": "${:,.2f}",
+    }
+    st.dataframe(
+        df_vals.style.format({k: v for k, v in fmt_map.items() if k in df_vals.columns}),
+        width="stretch",
+        hide_index=True,
+    )
+    csv_bytes = df_vals.to_csv(index=False).encode("utf-8")
+    clean_u = u_target.replace(" ", "_").replace("(", "").replace(")", "").replace("/", "_")
+    st.download_button(
+        "⬇️ Download CSV",
+        data=csv_bytes,
+        file_name=f"annual_escalated_values_{clean_u}_{int(start_yr)}_{int(start_yr)+int(life)-1}.csv",
+        mime="text/csv",
+        key=f"dl_annual_vals_{key_suffix}",
+    )
 
 
 def render_weather_generator(key_suffix: str):
-    st.markdown("### 🌩️ AMY EPW Weather Generator (`diyepw`)")
+    st.markdown("### AMY EPW Weather Generator (`diyepw`)")
     st.markdown(
         """This utility automates the generation of **Actual Meteorological Year (AMY) EPW weather files** 
 using PNNL's `diyepw` tool. It automatically downloads observations from the NOAA Integrated Surface Database (ISD),
-interpolates missing points, and builds a customized `.epw` file using NREL's TMY3 as a template."""
+interpolates missing points, and builds a customized `.epw` file using NLR's TMY3 as a template."""
     )
     
     st.info(
-        "💡 **Requirements:** Generating files requires an active internet connection to download "
-        "NOAA observations (~1MB per station/year) and NREL TMY3 templates. The process may take 1-2 minutes."
+        "**Requirements:** Generating files requires an active internet connection to download "
+        "NOAA observations (~1MB per station/year) and NLR TMY3 templates. The process may take 1-2 minutes."
     )
     
+    station_lookup = load_wmo_station_lookup()
+
     col1, col2 = st.columns(2)
     with col1:
-        wmo_id = st.number_input(
-            "WMO Station ID (6-digit)",
-            min_value=100000,
-            max_value=999999,
-            value=722300, # Default: Birmingham Shuttlesworth, AL
-            help="Check WMO IDs for your location from NOAA or climate databases. E.g. Atlanta, GA is 722190.",
-            key=f"wmo_id_{key_suffix}"
+        manual_entry = st.checkbox(
+            "Enter WMO Station ID manually",
+            value=station_lookup.empty,
+            disabled=station_lookup.empty,
+            help="Use this if your station isn't in the search list below, or if you already know its 6-digit WMO ID.",
+            key=f"wmo_manual_toggle_{key_suffix}"
         )
-        
+
+        if manual_entry:
+            wmo_id = st.number_input(
+                "WMO Station ID (6-digit)",
+                min_value=100000,
+                max_value=999999,
+                value=722300, # Default: Birmingham-Shelby County AP, AL
+                help="Check WMO IDs for your location from NOAA or climate databases. E.g. Atlanta, GA is 722190.",
+                key=f"wmo_id_{key_suffix}"
+            )
+        else:
+            labels = station_lookup["label"].tolist()
+            default_idx = 0
+            default_matches = station_lookup.index[station_lookup["wmo_id"] == "722300"].tolist()
+            if default_matches:
+                default_idx = station_lookup.index.get_loc(default_matches[0])
+
+            selected_label = st.selectbox(
+                "Weather Station (City, State)",
+                options=labels,
+                index=default_idx,
+                help="Type to search by city or state name — this looks up the WMO Station ID for you.",
+                key=f"wmo_station_search_{key_suffix}"
+            )
+            wmo_id = int(station_lookup.loc[station_lookup["label"] == selected_label, "wmo_id"].iloc[0])
+
         target_year = st.selectbox(
             "Weather Observation Year",
             options=[2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
@@ -813,7 +453,7 @@ interpolates missing points, and builds a customized `.epw` file using NREL's TM
         
         st.write("") # spacing
         st.write("")
-        generate_button = st.button("⚡ Generate AMY Weather File", type="primary", use_container_width=True, key=f"generate_btn_{key_suffix}")
+        generate_button = st.button("Generate AMY Weather File", type="primary", width="stretch", key=f"generate_btn_{key_suffix}")
     
     if generate_button:
         try:
@@ -833,32 +473,34 @@ interpolates missing points, and builds a customized `.epw` file using NREL's TM
                     allow_downloads=True,
                     amy_epw_dir=target_dir
                 )
-            st.success(f"🎉 Success! AMY EPW file generated and saved to: `Weather_Data_raw/{weather_destination}/`")
+            st.success(f"Success! AMY EPW file generated and saved to: `Weather_Data_raw/{weather_destination}/`")
             st.balloons()
             
         except ImportError:
             st.error(
-                "❌ **Missing Library:** The `diyepw` package is not installed. "
+                "**Missing Library:** The `diyepw` package is not installed. "
                 "Please run `pip install diyepw` in your environment to use this generator."
             )
         except Exception as e:
-            st.error(f"❌ **Error generating EPW file:** {str(e)}")
+            st.error(f"**Error generating EPW file:** {str(e)}")
             st.info("Check that the WMO ID is valid and that you have a stable internet connection.")
 
     # WMO ID lookup instructions and Citation references
     st.write("") # spacing
-    with st.expander("❓ How to find your weather station's WMO Station ID"):
+    with st.expander("How to find your weather station's WMO Station ID"):
         st.markdown(
             """**World Meteorological Organization (WMO) Station IDs** are 6-digit numeric codes representing weather stations.
-            
-You can find WMO IDs for your location in two ways:
-1. **Interactive Map (Recommended):** Go to NREL's [EnergyPlus Weather Data map](https://energyplus.net/weather). Browse the map or search for your location using the search field. The 6-digit WMO ID is the number shown in parentheses in the station's title field (or in the filename of download options).
+
+The **Weather Station (City, State)** search box above looks up the WMO ID for you — just type a city or state name and pick your station from the list. It's built from the same NLR/onebuilding.org station catalog shown on the [EnergyPlus Weather Data map](https://energyplus.net/weather).
+
+If your station isn't in that list, check **"Enter WMO Station ID manually"** and look it up yourself:
+1. **Interactive Map (Recommended):** Go to NLR's [EnergyPlus Weather Data map](https://energyplus.net/weather). Browse the map or search for your location using the search field. The 6-digit WMO ID is the number shown in parentheses in the station's title field (or in the filename of download options).
 2. **Tabular Database:** Search the database at [Weather Station Identifiers](http://www.weathergraphics.com/identifiers/) to look up stations by state, city, or name.
 
-*Note: The generator defaults to `722300` (Birmingham Shuttlesworth International Airport, AL). Other local examples: Atlanta Hartsfield-Jackson, GA is `722190`.*"""
+*Note: The generator defaults to `722300` (Birmingham-Shelby County AP, AL). Other local examples: Atlanta Hartsfield-Jackson, GA is `722190`.*"""
         )
         
-    with st.expander("📖 Citation & About diyepw"):
+    with st.expander("Citation & About diyepw"):
         st.markdown(
             """The AMY weather file generator uses PNNL's open-source `diyepw` tool.
             
@@ -880,177 +522,993 @@ If you use these generated files in a research paper, model, or report, please c
 st.sidebar.markdown(
     """<div style="text-align: center; margin-bottom: 20px;">
 <h2 style="margin: 0; color: #1E293B; font-weight: 700;">Region & Scenario Settings</h2>
-<p style="margin: 5px 0 0 0; color: #64748B; font-size: 0.85rem;">Configure wholesale and retail inputs below</p>
+<p style="margin: 5px 0 0 0; color: #64748B; font-size: 0.85rem;">Configure inputs below, grouped by topic</p>
 </div>""",
     unsafe_allow_html=True
 )
 
 # 1. Weather & Scenario Selectors
-st.sidebar.markdown("### 🌤️ Grid Weather & Scenario")
-scenario_options = ["HighDemandGrowth", "MidCase", "LowCarbonConstraint", "LowDemandGrowth"]
-selected_scenario = st.sidebar.selectbox(
-    "NREL Future Scenario",
-    options=scenario_options,
-    index=0
-)
+with st.sidebar.expander("Grid Scenario & Region", expanded=True):
+    _pending_example_label = st.session_state.get("example_select")
+    _pending_example = next((b for b in EXAMPLE_BUILDINGS if b["label"] == _pending_example_label), None)
+    if _pending_example:
+        target_states = st.multiselect(
+            "State(s)",
+            options=STATE_OPTIONS,
+            default=[_pending_example["state"]],
+            disabled=True,
+            help="Which state's Cambium grid price data to value against."
+        )
+        st.caption(f"Locked to {_pending_example['state']} by the selected example building, so its load profile is valued against that state's own grid data.")
+    else:
+        target_states = st.multiselect(
+            "State(s)",
+            options=STATE_OPTIONS,
+            default=DEFAULT_STATES,
+            help="Which state's Cambium grid price data to value against. Selecting more than one averages their hourly prices together into a single blended series."
+        )
+    if len(target_states) > 1:
+        st.caption(f"Averaging grid prices across {len(target_states)} states: {', '.join(target_states)}.")
+    non_se_selected = [s for s in target_states if s not in SOUTHEAST_STATES]
+    if non_se_selected:
+        st.caption(f"ℹ️ {REGIONAL_PRESET_DISCLOSURE}")
 
-planning_year = st.sidebar.selectbox(
-    "NREL Planning Year",
-    options=["2025", "2030", "2035", "2040", "2045", "2050"],
-    index=3,
-    help="Select the target grid planning year for valuation."
-)
-
-weather_case = st.sidebar.selectbox(
-    "Grid Weather Case",
-    options=["2012 (Cambium-aligned baseline)", "Extreme Winter", "Extreme Summer"],
-    index=0,
-    help="Alters temperatures, pushes peaks, and shifts reliability CWFT risk."
-)
-
-target_states = st.sidebar.multiselect(
-    "Target States",
-    options=["AL", "GA", "FL", "TN", "MS", "NC", "SC"],
-    default=["AL", "GA"]
-)
-
-# 2. Split Capacity Values
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 💸 Grid Valuation Scalars")
-cap_value = st.sidebar.number_input(
-    "Gen Capacity Value ($/kW-year)",
-    min_value=0.0, max_value=1000.0, value=100.00, step=5.00, format="%.2f"
-)
-
-trans_value = st.sidebar.number_input(
-    "Transmission Deferral ($/kW-year)",
-    min_value=0.0, max_value=500.0, value=15.00, step=1.00, format="%.2f"
-)
-
-dist_value = st.sidebar.number_input(
-    "Distribution Deferral ($/kW-year)",
-    min_value=0.0, max_value=500.0, value=15.00, step=1.00, format="%.2f"
-)
-
-carbon_tax = st.sidebar.slider(
-    "Carbon Penalty ($/metric ton)",
-    min_value=0.0, max_value=100.00, value=30.00, step=5.00, format="$%.2f"
-)
-
-# 3. Retail Tariff & URDB Selector
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 🔌 Retail Tariff (NREL URDB)")
-tariff_type = st.sidebar.selectbox(
-    "Retail Utility Tariff Type",
-    options=[
-        "Georgia Power - Schedule R-31 (Residential)",
-        "Alabama Power - Rate FD (Family Dwelling)",
-        "Import from NREL URDB (API Label)",
-        "Paste Custom URDB V3 JSON",
-        "Custom Flat Rate / Demand"
-    ],
-    index=0,
-    help="Define customer bill impact using packaged rates, pasting URDB JSONs, or querying the OpenEI API."
-)
-
-retail_escalation_rate = st.sidebar.number_input(
-    "Retail Price Escalation (%)",
-    min_value=-5.0, max_value=15.0, value=2.0, step=0.5, format="%.1f"
-)
-
-active_tariff_json = None
-custom_rate_kwh = 0.12
-custom_demand_charge_kw = 0.0
-
-if tariff_type == "Georgia Power - Schedule R-31 (Residential)":
-    active_tariff_json = GP_R31_URDB
-elif tariff_type == "Alabama Power - Rate FD (Family Dwelling)":
-    active_tariff_json = AL_FD_URDB
-elif tariff_type == "Import from NREL URDB (API Label)":
-    urdb_label = st.sidebar.text_input(
-        "URDB Rate Label", 
-        value="5d4b00595457a3e73a0e6988", 
-        help="OpenEI unique tariff label (e.g. 5d4b00595457a3e73a0e6988)"
+    selected_scenario = st.selectbox(
+        "NLR Future Scenario",
+        options=SCENARIO_OPTIONS,
+        index=0,
+        help="Select which NLR Cambium future power sector scenario to model."
     )
-    with st.sidebar.expander("❓ How to get the Rate Label"):
-        st.markdown(
-            """1. Go to NREL's [Utility Rate Database](https://openei.org/wiki/Utility_Rate_Database).
+    if selected_scenario in SCENARIO_DESCRIPTIONS:
+        st.caption(SCENARIO_DESCRIPTIONS[selected_scenario])
+
+    scenario_guide_html = "".join([
+        f'<p style="margin-bottom: 6px;"><b>{scen}:</b> {SCENARIO_DESCRIPTIONS.get(scen, "")}</p>'
+        for scen in SCENARIO_OPTIONS
+    ])
+    st.markdown(
+        f"""<details style="margin-top: 4px; margin-bottom: 12px; font-size: 0.82rem; color: #475569; background: #F8FAFC; padding: 8px 10px; border-radius: 6px; border: 1px solid #E2E8F0;">
+  <summary style="cursor: pointer; font-weight: 600; color: #0284C7;">📖 Future Scenario Guide & Docs</summary>
+  <div style="margin-top: 8px; line-height: 1.45;">
+    {scenario_guide_html}
+    <hr style="margin: 8px 0; border: none; border-top: 1px solid #CBD5E1;" />
+    <p style="margin: 0; font-size: 0.8rem;">
+      Full report & methodology: <br/>
+      <a href="{CAMBIUM_DOC_URL}" target="_blank" style="color: #0284C7; font-weight: 600; text-decoration: underline;">Cambium 2024 Scenario Descriptions and Documentation</a>
+    </p>
+  </div>
+</details>""",
+        unsafe_allow_html=True
+    )
+
+    planning_year = st.selectbox(
+        "NLR Planning Year",
+        options=PLANNING_YEAR_OPTIONS,
+        index=DEFAULT_PLANNING_YEAR_INDEX,
+        help="Select the target grid planning year for valuation."
+    )
+
+    weather_case = st.selectbox(
+        "Grid Weather Case",
+        options=WEATHER_CASE_OPTIONS,
+        index=0,
+        help="Alters temperatures, pushes peaks, and shifts reliability CWFT risk."
+    )
+
+    energy_esc_choice = st.selectbox(
+        "Energy Price Escalation",
+        options=[
+            "Base (Cambium Milestone Trajectory)",
+            "High Escalation (+1.5%/yr adder)",
+            "Low Growth (-1.0%/yr adder)",
+            "Custom Adder (%)",
+        ],
+        index=0,
+        help="Annual growth adder (%/yr) on top of the hourly Cambium wholesale price trajectory. Base uses raw Cambium forecasts. High (+1.5%) matches EIA AEO High Gas/Macro; Low (-1.0%) matches Low Gas/Macro."
+    )
+    if energy_esc_choice.startswith("High"):
+        energy_adder_input = 1.5
+    elif energy_esc_choice.startswith("Low"):
+        energy_adder_input = -1.0
+    elif energy_esc_choice.startswith("Custom"):
+        energy_adder_input = st.number_input("Custom Energy Adder (%/yr)", min_value=-10.0, max_value=15.0, value=0.0, step=0.1, format="%.2f", key="custom_energy_adder")
+    else:
+        energy_adder_input = 0.0
+
+    missing_in_sidebar = check_missing_cambium_data(target_states, selected_scenario, planning_year)
+    if missing_in_sidebar:
+        st.caption(f"⚡ *NLR data for {', '.join(missing_in_sidebar)} will auto-download on run.*")
+    else:
+        st.caption("✅ *Cambium grid data cached locally.*")
+
+    st.markdown("---")
+    st.markdown("**Avoided Emissions Valuation**")
+    carbon_tax = st.slider(
+        "Carbon Penalty ($/metric ton CO₂)",
+        min_value=CARBON_TAX_RANGE[0],
+        max_value=CARBON_TAX_RANGE[1],
+        value=DEFAULT_CARBON_TAX,
+        step=CARBON_TAX_RANGE[2],
+        format="$%.2f",
+        help="Monetizes marginal carbon emissions reductions based on Cambium CO₂ intensity ($/metric ton CO₂). Set to $0 for non-carbon evaluations."
+    )
+    if carbon_tax > 0.0:
+        carbon_esc_choice = st.selectbox(
+            "Carbon Price Escalation",
+            options=[
+                "Base (+0.0%/yr)",
+                "High Escalation (+2.5%/yr adder)",
+                "Low Growth (-1.5%/yr adder)",
+                "Custom Adder (%)",
+            ],
+            index=0,
+            help="Annual growth adder on top of the base carbon price ($/metric ton CO₂). High (+2.5%) reflects EPA SC-GHG damage curve escalation; Low (-1.5%) reflects regulatory freeze."
+        )
+        if carbon_esc_choice.startswith("High"):
+            carbon_adder_input = 2.5
+        elif carbon_esc_choice.startswith("Low"):
+            carbon_adder_input = -1.5
+        elif carbon_esc_choice.startswith("Custom"):
+            carbon_adder_input = st.number_input("Custom Carbon Adder (%/yr)", min_value=-10.0, max_value=20.0, value=0.0, step=0.1, format="%.2f", key="custom_carbon_adder")
+        else:
+            carbon_adder_input = 0.0
+    else:
+        carbon_adder_input = 0.0
+
+# 2. Demand Response toggle (kept ahead of Building & Load Data below, since the
+# load profile column logic branches on dr_mode).
+with st.sidebar.expander("Demand Response (Optional)", expanded=False):
+    dr_mode = st.toggle(
+        "Enable DR Program Mode",
+        value=False,
+        help="Curbs load reduction dynamically during high-stress hours subject to call limits."
+    )
+
+    dr_hours_per_year = DEFAULT_DR_HOURS_PER_YEAR
+    dr_season = DEFAULT_DR_SEASON
+    dr_max_hours_per_day = DEFAULT_DR_MAX_HOURS_PER_DAY
+    dr_capacity_kw = DEFAULT_DR_CAPACITY_KW
+    dr_performance_factor = DEFAULT_DR_PERFORMANCE_FACTOR
+
+    if dr_mode:
+        dr_hours_per_year = st.number_input("DR Call Hours per Year", min_value=1, max_value=8760, value=DEFAULT_DR_HOURS_PER_YEAR, step=5)
+        dr_season = st.selectbox("DR Season of Applicability", DR_SEASON_OPTIONS)
+        dr_max_hours_per_day = st.slider("Max Daily Call Hours", min_value=1, max_value=24, value=DEFAULT_DR_MAX_HOURS_PER_DAY)
+        dr_capacity_kw = st.number_input("DR Curtailment Capacity (kW)", min_value=0.1, value=DEFAULT_DR_CAPACITY_KW, step=0.5, format="%.2f")
+        dr_performance_factor = st.slider(
+            "Capacity Accreditation Factor (%)",
+            min_value=DR_PERFORMANCE_FACTOR_RANGE[0],
+            max_value=DR_PERFORMANCE_FACTOR_RANGE[1],
+            value=int(DEFAULT_DR_PERFORMANCE_FACTOR * 100),
+            step=DR_PERFORMANCE_FACTOR_RANGE[2],
+            help=(
+                "De-rates this program's **Generation Capacity ($/kW-yr) credit only** — not its "
+                "metered energy savings — to reflect expected non-performance, opt-outs, and M&V "
+                "shortfall relative to nameplate curtailment. This is the DR analog of a generator's "
+                "UCAP/ELCC accreditation factor: a 100 kW program at 85% is credited with 85 kW of "
+                "firm capacity toward the reserve margin, even though it still delivers 100 kW of "
+                "actual curtailment (and energy savings) when called."
+            )
+        ) / 100.0
+
+# 3. Building / Technology & Load Data (8760-hour input) + Example Library
+with st.sidebar.expander("Building / Technology & Load Data", expanded=True):
+    st.caption(
+        "This defines \"the technology\" being evaluated: its Baseline and Proposed "
+        "(or DR-curtailed) hourly electricity demand shape, one full year (8,760 hours)."
+    )
+
+    example_labels = ["Use my own load data"] + [b["label"] for b in EXAMPLE_BUILDINGS]
+    selected_example_label = st.selectbox(
+        "Try an Example Building",
+        options=example_labels,
+        index=0,
+        key="example_select",
+        help="Pick a pre-configured real building model to explore the tool without preparing your own files. More examples will be added over time."
+    )
+    selected_example = next((b for b in EXAMPLE_BUILDINGS if b["label"] == selected_example_label), None)
+
+    if selected_example:
+        st.info(selected_example["description"])
+        load_profiles_filepath = selected_example["load_profiles_path"]
+        if selected_example["state"] not in target_states:
+            st.caption(f"Tip: this example represents {selected_example['state']}. Consider adding it under Grid Scenario & Region above.")
+    else:
+        # Load profiles path options
+        has_raw_profiles = os.path.exists("Load_Profiles_raw") and any(
+            len(glob.glob(os.path.join("Load_Profiles_raw", f"*{ext}"))) > 0 for ext in [".csv", ".xlsx", ".xls"]
+        )
+        default_load_idx = 0 if has_raw_profiles else 1
+
+        selected_load_option = st.selectbox(
+            "Load Profiles Source",
+            options=["Load_Profiles_raw folder (BEopt / EnergyPlus raw models)", "load_profiles.csv (default synthetic)", "Custom path..."],
+            index=default_load_idx,
+            help="Supports raw BEopt / EnergyPlus output CSVs, custom 8760 CSVs or Excel files, or entire directories."
+        )
+
+        if "Custom path" in selected_load_option:
+            load_profiles_filepath = st.text_input(
+                "Custom Load Profiles Path", 
+                value="load_profiles.csv",
+                help="Supports single CSV/Excel files (e.g. C:\\data\\hp_data.xlsx) or entire directories. Windows quoted paths ('Copy as path') are sanitized automatically."
+            )
+        elif "Load_Profiles_raw" in selected_load_option:
+            load_profiles_filepath = "Load_Profiles_raw"
+        else:
+            load_profiles_filepath = "load_profiles.csv"
+
+        load_profiles_filepath = sanitize_filepath(load_profiles_filepath)
+
+    # Load profile case selection (Baseline vs Proposed)
+    try:
+        if load_profiles_filepath == "load_profiles.csv":
+            generate_default_load_profiles_file("load_profiles.csv")
+        load_profiles_df = load_load_profiles_from_csv(load_profiles_filepath)
+        profile_columns = [col for col in load_profiles_df.columns if col != 'Hour']
+
+        is_folder_mode = os.path.isdir(load_profiles_filepath)
+        file_basename = os.path.basename(load_profiles_filepath) or load_profiles_filepath
+
+        if selected_example:
+            baseline_col = selected_example["baseline_col"] if selected_example["baseline_col"] in profile_columns else profile_columns[0]
+            default_prop = profile_columns[1] if len(profile_columns) > 1 else profile_columns[0]
+            proposed_col = selected_example["proposed_col"] if selected_example["proposed_col"] in profile_columns else default_prop
+            if dr_mode:
+                proposed_col = baseline_col
+            st.caption(f"Baseline: `{baseline_col}` | Proposed: `{proposed_col}` (auto-selected by example)")
+        elif is_folder_mode:
+            st.caption(f"Folder mode: found {len(profile_columns)} load profile case(s) in `{file_basename}`.")
+
+            # Smart default indices for folder mode
+            default_base_idx = 0
+            default_prop_idx = 1 if len(profile_columns) > 1 else 0
+            for idx, p in enumerate(profile_columns):
+                p_low = p.lower()
+                if any(k in p_low for k in ["erheat", "baseline", "standard", "electricresistance", "no tes", "no_tes", "notes"]):
+                    default_base_idx = idx
+                elif any(k in p_low for k in ["heatpump", "proposed", "highefficiency", "hp", "tes"]) and not any(k in p_low for k in ["no tes", "no_tes", "notes"]):
+                    default_prop_idx = idx
+
+            if dr_mode:
+                baseline_col = st.selectbox(
+                    "Baseline Model Case (for DR)",
+                    options=profile_columns,
+                    index=default_base_idx,
+                    help="Select which building model or column represents the baseline load profile prior to Demand Response curtailment."
+                )
+                proposed_col = baseline_col
+                st.caption("DR Mode Active: Proposed profile is calculated dynamically as Baseline − DR curtailment.")
+            else:
+                baseline_col = st.selectbox(
+                    "Baseline Model Case",
+                    options=profile_columns,
+                    index=default_base_idx,
+                    help="Select the building model file or column to use as the Baseline load profile."
+                )
+                proposed_col = st.selectbox(
+                    "Proposed Model Case",
+                    options=profile_columns,
+                    index=default_prop_idx,
+                    help="Select the building model file or column to use as the Proposed load profile."
+                )
+        else:
+            # Single File Mode: Explicit column picker asking "which column?" without keyword guessing
+            st.caption(f"Single file mode: select which column in `{file_basename}` represents each case.")
+
+            # Smart default indices for single file mode
+            default_base_idx = 0
+            default_prop_idx = 1 if len(profile_columns) > 1 else 0
+            for idx, p in enumerate(profile_columns):
+                p_low = p.lower()
+                if any(k in p_low for k in ["erheat", "baseline", "standard", "electricresistance", "base", "no tes", "no_tes", "notes"]):
+                    default_base_idx = idx
+                elif any(k in p_low for k in ["heatpump", "proposed", "highefficiency", "hp", "tes", "efficient"]) and not any(k in p_low for k in ["no tes", "no_tes", "notes"]):
+                    default_prop_idx = idx
+
+            if dr_mode:
+                baseline_col = st.selectbox(
+                    f"Which column in '{file_basename}' is the Baseline load?",
+                    options=profile_columns,
+                    index=default_base_idx,
+                    help="Select the column in your file representing baseline hourly demand before DR curtailment."
+                )
+                proposed_col = baseline_col
+                st.caption("DR Mode Active: Proposed load profile is Baseline − DR curtailment.")
+            else:
+                baseline_col = st.selectbox(
+                    f"Which column in '{file_basename}' is the Baseline load?",
+                    options=profile_columns,
+                    index=default_base_idx,
+                    help=f"Select which numeric column from '{file_basename}' contains the Baseline load profile."
+                )
+                proposed_col = st.selectbox(
+                    f"Which column in '{file_basename}' is the Proposed load?",
+                    options=profile_columns,
+                    index=default_prop_idx,
+                    help=f"Select which numeric column from '{file_basename}' contains the Proposed load profile."
+                )
+
+        active_cols = [baseline_col] if dr_mode else [baseline_col, proposed_col]
+        for w in get_load_profile_warnings(load_profiles_df, active_cols):
+            st.warning(f"Load profile data gap: {w}")
+
+        if baseline_col == proposed_col and not dr_mode and len(profile_columns) > 1:
+            st.warning("Baseline and Proposed profiles are identical. Select two different columns for savings calculations.")
+
+    except Exception as e:
+        st.error(f"Error loading profiles: {e}")
+        profile_columns = []
+        baseline_col = None
+        proposed_col = None
+
+    st.markdown("---")
+    st.caption("Weather Alignment Metadata — the weather year each input file represents, used to check alignment across CWFT, Cambium grid data, and this load file.")
+    if selected_example:
+        lock_year = selected_example["weather_year"]
+        meta_load_weather = st.text_input("Load Profile Weather Year", value=lock_year, disabled=True)
+        meta_cambium_weather = st.text_input("Cambium Weather Year", value=lock_year, disabled=True)
+        meta_cwft_weather = st.text_input("CWFT Weather Year", value=lock_year, disabled=True)
+        st.caption(f"Locked to {lock_year} by the selected example building (matching weather file).")
+    else:
+        meta_load_weather = st.text_input("Load Profile Weather Year", value="2012")
+        meta_cambium_weather = st.text_input("Cambium Weather Year", value="2012")
+        meta_cwft_weather = st.text_input("CWFT Weather Year", value="2012")
+
+# 4. Avoided Generation Capacity (CT Carrying Cost / IRP Benchmark)
+with st.sidebar.expander("Total Economic Carrying Cost of a CT (ECC of a CT)", expanded=False):
+    # Determine state-specific company capacity cost default
+    state_bench_info = get_state_capacity_benchmark(target_states)
+    util_options = list(state_bench_info["utility_options"].keys()) + ["Custom Value"]
+    
+    # Track utility choice across runs to dismiss prompt once chosen
+    curr_util_selection = st.session_state.get("serc_state_utility_dropdown")
+    state_sig = tuple(target_states)
+    if st.session_state.get("_last_util_prompt_state") != state_sig:
+        st.session_state["_last_util_prompt_state"] = state_sig
+        st.session_state["_utility_has_been_chosen"] = False
+
+    if curr_util_selection and curr_util_selection in util_options and curr_util_selection != util_options[0]:
+        st.session_state["_utility_has_been_chosen"] = True
+
+    if state_bench_info["has_multiple"]:
+        if not st.session_state.get("_utility_has_been_chosen", False):
+            st.info(f"📍 **Utility Capacity Cost Prompt:** {state_bench_info['prompt_message']}")
+        dropdown_label = "Select Operating Utility for Capacity Valuation"
+        dropdown_help = (
+            "Select operating utility or benchmark. Note: The dollar amount shown (e.g. $141.22/kW-yr for Alabama Power) "
+            "is the Year 1 starting baseline value that increases over time across the project planning horizon, "
+            "escalating at 2.2% annual inflation (or 1.0% real replacement escalation) across future years. "
+            "Select 'Custom Value' to manually enter a custom $/kW-year value."
+        )
+    else:
+        st.caption(f"📍 **State Default Applied:** {state_bench_info['state_summary']}")
+        dropdown_label = "Select Operating Utility / Benchmark for Capacity Valuation"
+        dropdown_help = (
+            f"Defaulted to {state_bench_info['default_utility']} benchmark. Note: The dollar amount shown is the "
+            f"Year 1 starting baseline value that increases over time across the project planning horizon "
+            f"(escalating annually at 2.2% inflation / capital cost escalation). "
+            f"Select 'Custom Value' to manually enter a custom $/kW-year value."
+        )
+
+    selected_util_label = st.selectbox(
+        dropdown_label,
+        options=util_options,
+        index=0,
+        key="serc_state_utility_dropdown",
+        help=dropdown_help,
+    )
+    if selected_util_label == "Custom Value":
+        active_def_cap_val = st.session_state.get("_last_utility_cap_val", state_bench_info.get("default_cap_value", DEFAULT_CAP_VALUE))
+        active_def_preset = "SERC Regional Peaker Composite"
+        selected_serc_utility = "Custom Value"
+    else:
+        chosen_entry = state_bench_info["utility_options"][selected_util_label]
+        active_def_cap_val = chosen_entry["cap_value"]
+        active_def_preset = chosen_entry["preset"]
+        selected_serc_utility = chosen_entry["utility"]
+        st.session_state["_last_utility_cap_val"] = active_def_cap_val
+
+    cap_mode = st.radio(
+        "Capacity Valuation Method",
+        options=["Direct IRP Scaler ($/kW-year)", "Carrying cost of a CT Builder"],
+        index=0,
+        help=(
+            "Default: Direct IRP scalar pre-populated with company capacity cost based on chosen state (or SERC Composite if 2+ utilities). "
+            "Note: The dollar value shown is the Year 1 baseline value that increases over time across the planning horizon."
+        )
+    )
+
+    # Annual SERC Capacity Carrying Cost Trajectory is always automatically implemented across project life
+    use_serc_trajectory = True
+
+    ct_calc = None
+    if "Carrying cost of a CT Builder" in cap_mode:
+        preset_keys = list(SOUTHEAST_PEAKER_PRESETS.keys())
+        default_preset_idx = preset_keys.index(active_def_preset) if active_def_preset in preset_keys else 0
+        selected_peaker_preset = st.selectbox(
+            "Combustion Turbine (CT) Benchmark Preset",
+            options=preset_keys + ["Custom Peaker Parameters"],
+            index=default_preset_idx,
+            help="Choose a pre-configured peaker benchmark from the SERC Regional Capacity Model, NLR / NREL Annual Technology Baseline (ATB 2025), or Southeast utility IRP dockets."
+        )
+
+        if selected_peaker_preset in SOUTHEAST_PEAKER_PRESETS:
+            preset_data = SOUTHEAST_PEAKER_PRESETS[selected_peaker_preset]
+            st.caption(preset_data["description"])
+            if "source" in preset_data:
+                st.caption(f"**Data Source:** {preset_data['source']}")
+            def_capex = preset_data["capex_kw"]
+            def_fom = preset_data["fom_kw_yr"]
+            def_fcr = preset_data.get("fcr", 0.097) * 100.0
+            def_wacc = preset_data.get("wacc", 0.071) * 100.0
+            def_life = preset_data.get("life", 30)
+            def_tax = preset_data.get("tax_rate", 0.25) * 100.0
+            def_eas = preset_data.get("eas_offset_kw_yr", 0.0)
+        else:
+            def_capex, def_fom, def_fcr, def_wacc, def_life, def_tax, def_eas = 1080.0, 25.0, 9.70, 7.1, 30, 25.0, 0.0
+
+        col_ct1, col_ct2 = st.columns(2)
+        with col_ct1:
+            ct_capex = st.number_input("Overnight CAPEX ($/kW)", min_value=100.0, max_value=3000.0, value=def_capex, step=25.0, format="%.1f",
+                                       help="Overnight capital expenditure ($/kW) from SERC IRPs / NLR ATB (typical CT range: $950 – $1,350/kW).")
+            ct_fcr = st.number_input("Fixed Charge Rate (FCR %)", min_value=1.0, max_value=30.0, value=def_fcr, step=0.1, format="%.2f",
+                                     help="Annual Fixed Charge Rate (FCR) accounting for WACC, depreciation, taxes, and asset life (SERC Composite: 9.70%, NLR ATB 2025 Regulated Utility: 8.20%, Merchant: 10.20%).")
+        with col_ct2:
+            ct_fom = st.number_input("Fixed O&M ($/kW-yr)", min_value=0.0, max_value=100.0, value=def_fom, step=0.5, format="%.2f",
+                                     help="Annual fixed operations and maintenance cost ($/kW-yr) from SERC IRPs / NLR ATB (typical CT range: $15 – $30/kW-yr).")
+            ct_eas = st.number_input("E&AS Offset ($/kW-yr)", min_value=0.0, max_value=50.0, value=def_eas, step=0.5, format="%.2f",
+                                     help="Inframarginal energy/ancillary profit offset. Often $0 in Southeast cost-of-service IRPs (Gross CONE).")
+
+        with st.expander("Financing & Tax Depreciation Detail (WACC / MACRS)", expanded=False):
+            st.caption("Optionally calculate FCR from underlying utility WACC and 15-year MACRS depreciation tax shield:")
+            col_fin1, col_fin2 = st.columns(2)
+            with col_fin1:
+                ct_wacc = st.number_input("Utility WACC (%)", min_value=1.0, max_value=15.0, value=def_wacc, step=0.1, format="%.2f")
+                ct_tax = st.number_input("Corporate Tax (%)", min_value=0.0, max_value=40.0, value=def_tax, step=0.5, format="%.1f")
+            with col_fin2:
+                ct_life = st.number_input("Economic Life (yrs)", min_value=10, max_value=50, value=def_life, step=1)
+                calc_fcr_toggle = st.checkbox("Use Synthesized WACC/MACRS FCR", value=False,
+                                              help="When checked, computes FCR dynamically via Capital Recovery Factor (CRF) and MACRS depreciation rather than using the direct FCR.")
+
+        if calc_fcr_toggle:
+            fcr = calculate_regulated_fcr(wacc=ct_wacc/100.0, economic_life=ct_life, tax_rate=ct_tax/100.0)
+            st.caption(f"Synthesized Regulated FCR: **{fcr*100:.2f}%**")
+        else:
+            fcr = ct_fcr / 100.0
+
+        ct_calc = calculate_ct_carrying_cost(ct_capex, ct_fom, fcr, eas_offset_kw_yr=ct_eas)
+        cap_value = ct_calc["net_capacity_cost"]
+        builder_capex = ct_capex
+        builder_fcr = fcr
+        builder_fom = ct_fom
+
+        st.metric(
+            label="Calculated Avoided Capacity",
+            value=f"${cap_value:,.2f}/kW-yr",
+            delta=f"FCR: {fcr*100:.2f}% | Cap Recovery: ${ct_calc['capital_recovery_annuity']:,.2f} | FOM: ${ct_calc['fom_kw_yr']:,.2f}"
+        )
+        st.caption(f"**Active Benchmark:** {selected_serc_utility} (\${cap_value:,.2f}/kW-yr).")
+    else:
+        builder_capex = None
+        builder_fcr = None
+        builder_fom = None
+        start_year_curr = int(st.session_state.get("start_year_input", DEFAULT_START_YEAR))
+        val_basis_saved = st.session_state.get("selected_val_currency", "real")
+        is_real = (val_basis_saved != "nominal")
+        if is_real and start_year_curr > 2024:
+            real_cap_mult = (1.0 + 0.022) ** (start_year_curr - 2024)
+            default_cap_display = round(float(active_def_cap_val) * real_cap_mult, 2)
+            caption_str = (
+                f"**Active Value:** \${default_cap_display:,.2f}/kW-yr "
+                f"({start_year_curr} start year, escalated from \${active_def_cap_val:,.2f} in 2024 IRP)"
+            )
+            input_label = f"Total Economic Carrying Cost of a CT ($/kW-year, {start_year_curr} Constant Dollars)"
+        else:
+            default_cap_display = float(active_def_cap_val)
+            caption_str = f"**Active Value:** \${default_cap_display:,.2f}/kW-yr ({selected_serc_utility} benchmark)"
+            input_label = "Total Economic Carrying Cost of a CT ($/kW-year)"
+
+        if selected_util_label == "Custom Value":
+            cap_input_key = f"direct_cap_{tuple(target_states)}_{selected_serc_utility}_{val_basis_saved}_{start_year_curr}"
+            cap_value = st.number_input(
+                input_label,
+                min_value=CAP_VALUE_RANGE[0], max_value=CAP_VALUE_RANGE[1],
+                value=default_cap_display,
+                step=CAP_VALUE_RANGE[2], format="%.2f",
+                key=cap_input_key,
+                help=(
+                    f"Commission-approved or custom avoided generation capacity credit ($/kW-year). "
+                    f"Note: This input is the Year 1 starting value (${default_cap_display:,.2f}/kW-yr) "
+                    f"that increases over time across the asset lifetime via the multi-year capacity trajectory "
+                    f"(escalating at 2.2% annual inflation / replacement cost escalation across future planning years)."
+                )
+            )
+            st.caption(f"**Custom Value Applied:** \${cap_value:,.2f}/kW-yr ({start_year_curr} start year).")
+        else:
+            cap_value = default_cap_display
+            st.caption(caption_str)
+
+        # Populate benchmark breakdown for waterfall visualization
+        if abs(cap_value - DEFAULT_CAP_VALUE) < 1e-4:
+            ct_calc = calculate_ct_carrying_cost(1080.0, 25.00, 0.097)
+        elif selected_serc_utility in ["Southern Company", "Southern Company (Georgia Power)"]:
+            ct_calc = calculate_ct_carrying_cost(1110.0, 28.00, 0.102)
+        elif selected_serc_utility in ["Tennessee Valley Authority", "Tennessee Valley Authority (TVA)"]:
+            ct_calc = calculate_ct_carrying_cost(1035.0, 23.00, 0.089)
+        elif selected_serc_utility in ["Duke Energy Carolinas & Progress"]:
+            ct_calc = calculate_ct_carrying_cost(1075.0, 25.00, 0.098)
+        elif selected_serc_utility in ["NREL ATB 2025", "NLR / NREL ATB 2025"]:
+            ct_calc = calculate_ct_carrying_cost(1105.80, 26.60, 0.082)
+        else:
+            ct_calc = calculate_ct_carrying_cost(1080.0, 25.00, 0.097)
+
+    cap_esc_choice = st.selectbox(
+        "CT Technology & Carrying Cost Growth",
+        options=[
+            "Base (+0.0%/yr on top of public baseline)",
+            "High Escalation (+5.0%/yr adder)",
+            "Low Growth (-1.0%/yr adder)",
+            "Custom Adder (%)",
+        ],
+        index=0,
+        help=(
+            "Annual future growth adder applied on top of the public data source trajectory "
+            "(NREL ATB / Southeast IRP baseline). Base (+0.0%) tracks the public source forecast "
+            "(2.2% nominal GDP deflator / ATB real learning curve); High (+5.0%/yr) reflects severe turbine supply "
+            "chain bottlenecks, interconnection backlogs, and large load growth demand surges; "
+            "Low (-1.0%/yr) reflects CT technological learning / capital deflation; "
+            "Custom allows an exact user-defined annual percentage adder."
+        ),
+    )
+    if cap_esc_choice.startswith("High"):
+        cap_adder_input = 5.0
+    elif cap_esc_choice.startswith("Low"):
+        cap_adder_input = -1.0
+    elif cap_esc_choice.startswith("Custom"):
+        cap_adder_input = st.number_input("Custom Capacity Adder (%/yr)", min_value=-10.0, max_value=25.0, value=0.0, step=0.1, format="%.2f", key="custom_cap_adder")
+    else:
+        cap_adder_input = 0.0
+
+    st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
+    with st.popover("📈 View Annual Carrying Cost Trajectory Table", width="stretch", help="Click to see annual capacity and grid unit values over the product lifetime."):
+        render_annual_trajectory_popover_content(
+            life=st.session_state.get("asset_life_input", DEFAULT_ASSET_LIFE),
+            start_yr=st.session_state.get("start_year_input", DEFAULT_START_YEAR),
+            u_target=selected_serc_utility,
+            cap_val=cap_value,
+            trans_val=DEFAULT_TRANS_VALUE,
+            dist_val=DEFAULT_DIST_VALUE,
+            carb_tax=carbon_tax,
+            cap_add=cap_adder_input,
+            td_add=st.session_state.get("td_adder_input", 0.0),
+            carb_add=carbon_adder_input,
+            ret_add=st.session_state.get("retail_adder_input", 0.0),
+            energy_add=energy_adder_input,
+            sc_name=f"Cap: {cap_esc_choice.split(' ')[0]} | Energy: {energy_esc_choice.split(' ')[0]}",
+            key_suffix="cap_sec3",
+            currency_basis=st.session_state.get("selected_val_currency", "real"),
+        )
+
+# 5. Capacity Risk Allocation (CWF)
+with st.sidebar.expander("Capacity Worth Factor (CWF)/ Capacity Risk Allocation", expanded=False):
+    cwf_source_mode = st.radio(
+        "Allocation Method",
+        options=[
+            CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL,
+            "Custom 8,760 File (CSV / Excel)",
+        ],
+        index=0,
+        help=(
+            "Select 'Seasonal Split Net-Demand (Cambium)' (default) to allocate capacity risk across state-level "
+            "modeled net-demand peaks in winter and summer, or 'Custom 8,760 File' to upload your own 8,760 hourly CWF profile."
+        ),
+    )
+
+    # Core background defaults
+    selected_cwf_method = CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL
+    cwft_filepath = "CWFT.csv"
+    cwft_uploaded_file = None
+    winter_split_pct = 80.0
+    freeze_threshold_f = 32.0
+    heat_threshold_f = 90.0
+    lag_days = 3
+    lag_weight_pct = 30.0
+    lolp_alpha = 4.0
+    top_n_peak_hours = 100
+    peaker_heat_rate = 10500.0
+    peaker_gas_price = 3.50
+    stress_percentile = DEFAULT_SYSTEM_STRESS_PERCENTILE
+    profile_year_basis = "AMY"
+    profile_interval_convention = DEFAULT_PROFILE_INTERVAL_CONVENTION
+    profile_utc_offset = -5
+    user_confirmed_utc_offset = False
+    eia_api_key_session = st.session_state.get("eia_api_key_session", "")
+    force_eia_cache_refresh = False
+    scarcity_price_weight = 0.50
+
+    if cwf_source_mode == CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL:
+        selected_cwf_method = CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL
+        st.caption(
+            "**Seasonal Split Net-Demand & Scarcity Blend (Cambium 2024 / 2023):** "
+            "Evaluates state-level net load scaled by wholesale energy scarcity pricing across "
+            "Winter (Dec–Feb) and Summer (Jun–Sep). Captures generator outages and tight reserve margins "
+            "while ruling out high-load hours with cheap surplus energy."
+        )
+        lock_winter_split = selected_example.get("cwf_winter_split") if selected_example else None
+        if lock_winter_split is not None:
+            winter_split_pct = st.slider(
+                "Winter Capacity Risk Share (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=float(lock_winter_split),
+                step=5.0,
+                disabled=True,
+                help="Percent of annual capacity value assigned to winter peak hours (remainder goes to summer peaks)."
+            )
+            st.caption(f"Locked to {lock_winter_split:.0f}% Winter by the selected example building, to reflect this system's documented winter-peaking risk profile.")
+        else:
+            winter_split_pct = st.slider(
+                "Winter Capacity Risk Share (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=80.0,
+                step=5.0,
+                help="Percent of annual capacity value assigned to winter peak hours (remainder goes to summer peaks). Defaults to 80% to reflect Southeast winter heating peak risk."
+            )
+        top_n_peak_hours = st.slider(
+            "Peak Hours (Annual)",
+            min_value=50,
+            max_value=1000,
+            value=100,
+            step=25,
+            help="Total number of upper-tail peak hours evaluated across the year (default 100). Allocated between winter and summer according to seasonal capacity risk shares."
+        )
+        w_hrs_label = int(round(top_n_peak_hours * (winter_split_pct / 100.0)))
+        s_hrs_label = top_n_peak_hours - w_hrs_label
+        st.caption(
+            f"Seasonal split: **{winter_split_pct:.0f}% Winter ({w_hrs_label} hrs)** / **{100.0 - winter_split_pct:.0f}% Summer ({s_hrs_label} hrs)** "
+            f"across **{top_n_peak_hours} total peak hours**."
+        )
+
+        with st.expander("⚙️ Advanced: Scarcity Pricing Sensitivity", expanded=False):
+            scarcity_price_weight = st.slider(
+                "Scarcity Weight Exponent (γ)",
+                min_value=0.0,
+                max_value=1.00,
+                value=0.50,
+                step=0.05,
+                help=(
+                    "Exponent scaling applied to wholesale energy price: Stress = Net_Load * (Price / Median_Price)^γ. "
+                    "0.50 (default) provides square-root dampening. Set to 0.0 for pure unweighted physical net load."
+                ),
+            )
+            if scarcity_price_weight > 0.0:
+                st.caption(f"Net load scaled by `(Price / Median_Price)^{scarcity_price_weight:.2f}` to account for generator outages.")
+            else:
+                st.caption("Using pure physical net load (no scarcity price scaling).")
+
+        if target_states:
+            try:
+                from cambium_downloader import STATE_TO_BALANCING_AREAS
+                state_bas_list = [f"{st}: {', '.join(STATE_TO_BALANCING_AREAS.get(st.upper(), []))}" for st in target_states]
+                st.caption(f"📍 *Constituent Balancing Areas: {'; '.join(state_bas_list)}*")
+            except Exception:
+                pass
+    else:
+        selected_cwf_method = "Uploaded / Default CWFT CSV"
+        st.caption("Upload or specify an 8,760-hour Capacity Worth Factor table (`.csv` or `.xlsx`). Values are auto-normalized to sum to 1.0.")
+        cwft_uploaded_file = st.file_uploader(
+            "Upload 8,760 CWF File (.csv, .xlsx)",
+            type=["csv", "xlsx", "xls"],
+            help="Select a CSV or Excel file containing an 8,760 hourly CWF profile (with a 'CWFT' column or single numeric column)."
+        )
+        cwft_filepath = st.text_input(
+            "Or specify local file path",
+            value="CWFT.csv",
+            help="Local file path to load if no file is uploaded above."
+        )
+        cwft_filepath = sanitize_filepath(cwft_filepath)
+
+    st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
+    if st.button(
+        "📊 Pop Up Diurnal Risk Chart",
+        key="btn_popup_cwf_chart",
+        use_container_width=True,
+        help="Open modal dialog showing the 24-hour diurnal risk profile across Winter, Summer, and Shoulder seasons.",
+    ):
+        popup_seasonal_grid_risk(winter_share=winter_split_pct)
+
+# 6. Transmission & Distribution Deferral & Feeder
+with st.sidebar.expander("T&D Deferral & Local Feeder Profile", expanded=False):
+    td_options = list(SOUTHEAST_TD_PRESETS.keys()) + ["Custom T&D Values"]
+    default_td_index = td_options.index(DEFAULT_TD_PRESET) if DEFAULT_TD_PRESET in td_options else 0
+    selected_td_preset = st.selectbox(
+        "Southeast T&D Benchmark Preset",
+        options=td_options,
+        index=default_td_index,
+        help="Select empirical T&D deferral benchmarks from Southeast utility rate cases, exclude T&D, or enter custom values."
+    )
+
+    if selected_td_preset in SOUTHEAST_TD_PRESETS:
+        td_data = SOUTHEAST_TD_PRESETS[selected_td_preset]
+        st.caption(td_data["description"])
+        def_dist = td_data["dist_value"]
+        def_trans = td_data["trans_value"]
+    else:
+        def_dist = DEFAULT_DIST_VALUE
+        def_trans = DEFAULT_TRANS_VALUE
+
+    col_td1, col_td2 = st.columns(2)
+    with col_td1:
+        trans_value = st.number_input(
+            "Transmission ($/kW-yr)",
+            min_value=TRANS_VALUE_RANGE[0],
+            max_value=TRANS_VALUE_RANGE[1],
+            value=def_trans,
+            step=TRANS_VALUE_RANGE[2],
+            format="%.2f",
+            key=f"td_trans_{selected_td_preset}",
+            help="Bulk transmission capacity deferral credit ($/kW-yr). Allocated across top 100 system wholesale price hours."
+        )
+    with col_td2:
+        dist_value = st.number_input(
+            "Distribution ($/kW-yr)",
+            min_value=DIST_VALUE_RANGE[0],
+            max_value=DIST_VALUE_RANGE[1],
+            value=def_dist,
+            step=DIST_VALUE_RANGE[2],
+            format="%.2f",
+            key=f"td_dist_{selected_td_preset}",
+            help="Local distribution capacity deferral credit ($/kW-yr). Allocated across local feeder peak hours."
+        )
+
+    td_esc_choice = st.selectbox(
+        "T&D Replacement Escalation",
+        options=[
+            "Base (+0.0%/yr on top of 1.0% inflation)",
+            "High Escalation (+1.8%/yr adder)",
+            "Low Growth (-1.0%/yr adder)",
+            "Custom Adder (%)",
+        ],
+        index=0,
+        help="Annual growth adder on top of baseline T&D replacement value (1.0% base escalation). High (+1.8%) reflects transformer and conductor shortage lead-time premium; Low (-1.0%) reflects grid efficiency gains."
+    )
+    if td_esc_choice.startswith("High"):
+        td_adder_input = 1.8
+    elif td_esc_choice.startswith("Low"):
+        td_adder_input = -1.0
+    elif td_esc_choice.startswith("Custom"):
+        td_adder_input = st.number_input("Custom T&D Adder (%/yr)", min_value=-10.0, max_value=15.0, value=0.0, step=0.1, format="%.2f", key="custom_td_adder")
+    else:
+        td_adder_input = 0.0
+
+    combined_td = trans_value + dist_value
+    if combined_td == 0.0:
+        st.info("ℹ️ **T&D Deferral Excluded** ($0.00/kW-yr). Results reflect generation capacity & wholesale energy savings only.")
+    else:
+        st.caption(f"⚡ **Combined T&D Rate:** **\\${combined_td:,.2f}/kW-yr** (\\${trans_value:,.2f} Trans + \\${dist_value:,.2f} Dist)")
+
+    st.markdown("---")
+    st.markdown("**Distribution Peak Alignment**")
+    selected_feeder_type = st.selectbox(
+        "Local Distribution Feeder Peaking Type",
+        options=FEEDER_TYPE_OPTIONS,
+        index=0,
+        help="Select whether the target distribution feeder/substation is winter-peaking (electric heating), "
+             "summer-peaking (cooling), or follows system prices. Transmission deferral tracks bulk system peak "
+             "while distribution deferral follows this local profile."
+    )
+    st.caption("💡 *Transmission deferral tracks bulk system peak hours; Distribution deferral tracks the local feeder profile selected above.*")
+
+# 7. Retail Tariff & URDB Selector
+with st.sidebar.expander("Retail Tariff Structure", expanded=True):
+    lock_tariff = selected_example.get("tariff") if selected_example else None
+    if lock_tariff and lock_tariff in TARIFF_OPTIONS:
+        tariff_type = st.selectbox(
+            "Retail Utility Tariff Type",
+            options=TARIFF_OPTIONS,
+            index=TARIFF_OPTIONS.index(lock_tariff),
+            disabled=True,
+            help="Define customer bill impact using packaged rates, pasting URDB JSONs, or querying the OpenEI API."
+        )
+        st.caption(f"Locked to {lock_tariff} by the selected example building, so all its variants are compared on the same rate.")
+    else:
+        tariff_type = st.selectbox(
+            "Retail Utility Tariff Type",
+            options=TARIFF_OPTIONS,
+            index=0,
+            help="Define customer bill impact using packaged rates, pasting URDB JSONs, or querying the OpenEI API."
+        )
+
+    retail_esc_choice = st.selectbox(
+        "Retail Rate Escalation",
+        options=[
+            "Base (+0.0%/yr on top of 2.0% inflation)",
+            "High Escalation (+1.5%/yr adder)",
+            "Low Growth (-1.0%/yr adder)",
+            "Custom Adder (%)",
+        ],
+        index=0,
+        help="Annual growth adder on top of baseline retail tariff inflation (2.0% base escalation). High (+1.5%) reflects EIA AEO High Macro rate base addition; Low (-1.0%) reflects Low Macro / Low Fuel price trajectory."
+    )
+    if retail_esc_choice.startswith("High"):
+        retail_adder_input = 1.5
+    elif retail_esc_choice.startswith("Low"):
+        retail_adder_input = -1.0
+    elif retail_esc_choice.startswith("Custom"):
+        retail_adder_input = st.number_input("Custom Retail Adder (%/yr)", min_value=-10.0, max_value=15.0, value=0.0, step=0.1, format="%.2f", key="custom_retail_adder")
+    else:
+        retail_adder_input = 0.0
+    retail_escalation_rate = float(DEFAULT_RETAIL_ESCALATION)
+
+    active_tariff_json = None
+    custom_rate_kwh = 0.12
+    custom_demand_charge_kw = 0.0
+
+    if tariff_type == "Georgia Power - Schedule R-31 (Residential)":
+        active_tariff_json = GP_R31_URDB
+    elif tariff_type == "Alabama Power - Rate FD (Family Dwelling)":
+        active_tariff_json = AL_FD_URDB
+    elif tariff_type == "Alabama Power - Rate FD-D (Family Dwelling Demand)" or "FD-D" in tariff_type:
+        active_tariff_json = AL_FDD_URDB
+    elif tariff_type == "Alabama Power - Rate RTA (Residential Time Advantage - Demand)" or ("RTA" in tariff_type and "Energy Only" not in tariff_type and "RTA-E" not in tariff_type):
+        active_tariff_json = AL_RTA_URDB
+    elif tariff_type == "Alabama Power - Rate RTA-E (Residential Time Advantage - Energy Only)" or "RTA-E" in tariff_type or "Energy Only" in tariff_type:
+        active_tariff_json = AL_RTA_E_URDB
+    elif "Duke Energy Carolinas" in tariff_type:
+        active_tariff_json = DUKE_RES_URDB
+    elif "TVA LPC" in tariff_type:
+        active_tariff_json = TVA_LPC_URDB
+    elif "Mississippi Power" in tariff_type:
+        active_tariff_json = MS_RS_URDB
+    elif "Entergy" in tariff_type:
+        active_tariff_json = ENTERGY_RS_URDB
+    elif "Southeast Regional Average" in tariff_type:
+        active_tariff_json = SOUTHEAST_AVG_URDB
+    elif "Dakota Electric" in tariff_type:
+        active_tariff_json = DAKOTA_BLENDED_TOU_URDB
+    elif tariff_type in ["Import from NLR URDB (API Label)", "Import from NREL URDB (API Label)"]:
+        urdb_label = st.text_input(
+            "URDB Rate Label", 
+            value="5d4b00595457a3e73a0e6988", 
+            help="OpenEI unique tariff label (e.g. 5d4b00595457a3e73a0e6988)"
+        )
+        with st.expander("How to get the Rate Label"):
+            st.markdown(
+                """1. Go to NLR's [Utility Rate Database](https://openei.org/wiki/Utility_Rate_Database).
 2. Search for your utility (e.g., *Georgia Power*) and select the target rate plan.
 3. In the rate details page URL, copy the final segment (e.g., `5d4b00595457a3e73a0e6988` from `https://openei.org/apps/USURDB/rate/view/5d4b00595457a3e73a0e6988`)."""
-        )
-    urdb_api_key = st.sidebar.text_input("OpenEI API Key", value="DEMO_KEY", type="password")
-    
-    if st.sidebar.button("📥 Fetch Tariff Structure", use_container_width=True):
-        with st.spinner("Downloading rate from NREL OpenEI..."):
+            )
+        urdb_api_key = st.text_input("OpenEI API Key", value="DEMO_KEY", type="password")
+
+        if st.button("Fetch Tariff Structure", width="stretch"):
+            with st.spinner("Downloading rate from NLR OpenEI..."):
+                try:
+                    fetched_rate = fetch_urdb_rate(urdb_label, urdb_api_key)
+                    st.session_state['fetched_urdb_json'] = fetched_rate
+                    st.success(f"Connected! Loaded: {fetched_rate.get('name', 'Rate')}")
+                except Exception as e:
+                    st.error(f"Failed to fetch rate: {str(e)}")
+
+        if 'fetched_urdb_json' in st.session_state:
+            active_tariff_json = st.session_state['fetched_urdb_json']
+            st.caption(f"Active: *{active_tariff_json.get('name', 'Fetched Tariff')}*")
+        else:
+            st.warning("Click Fetch to load tariff details.")
+
+    elif tariff_type == "Paste Custom URDB V3 JSON":
+        raw_pasted_json = st.text_area("Paste URDB JSON here", height=150, help="Paste a full NLR V3 utility rate JSON response.")
+        if raw_pasted_json:
             try:
-                fetched_rate = fetch_urdb_rate(urdb_label, urdb_api_key)
-                st.session_state['fetched_urdb_json'] = fetched_rate
-                st.sidebar.success(f"✓ Connected! Loaded: {fetched_rate.get('name', 'Rate')}")
+                active_tariff_json = json.loads(raw_pasted_json)
+                st.success(f"Valid JSON! Loaded: {active_tariff_json.get('name', 'Pasted Rate')}")
             except Exception as e:
-                st.sidebar.error(f"Failed to fetch rate: {str(e)}")
-                
-    if 'fetched_urdb_json' in st.session_state:
-        active_tariff_json = st.session_state['fetched_urdb_json']
-        st.sidebar.caption(f"Active: *{active_tariff_json.get('name', 'Fetched Tariff')}*")
-    else:
-        st.sidebar.warning("Click Fetch to load tariff details.")
-        
-elif tariff_type == "Paste Custom URDB V3 JSON":
-    raw_pasted_json = st.sidebar.text_area("Paste URDB JSON here", height=150, help="Paste a full NREL V3 utility rate JSON response.")
-    if raw_pasted_json:
-        try:
-            active_tariff_json = json.loads(raw_pasted_json)
-            st.sidebar.success(f"✓ Valid JSON! Loaded: {active_tariff_json.get('name', 'Pasted Rate')}")
-        except Exception as e:
-            st.sidebar.error(f"Invalid JSON: {str(e)}")
-            
-elif tariff_type == "Custom Flat Rate / Demand":
-    custom_rate_kwh = st.sidebar.number_input("Custom Energy ($/kWh)", min_value=0.0, value=0.12, step=0.01, format="%.3f")
-    custom_demand_charge_kw = st.sidebar.number_input("Custom Demand ($/kW-month)", min_value=0.0, value=0.00, step=1.00, format="%.2f")
+                st.error(f"Invalid JSON: {str(e)}")
 
-# 4. Demand Response Program Toggle
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 📶 Demand Response (DR) Mode")
-dr_mode = st.sidebar.toggle(
-    "Enable DR Program Mode",
-    value=False,
-    help="Curbs load reduction dynamically during high-stress hours subject to call limits."
-)
+    elif tariff_type == "Custom Flat Rate / Demand":
+        custom_rate_kwh = st.number_input("Custom Energy ($/kWh)", min_value=0.0, value=0.12, step=0.01, format="%.3f")
+        custom_demand_charge_kw = st.number_input("Custom Demand ($/kW-month)", min_value=0.0, value=0.00, step=1.00, format="%.2f")
 
-dr_hours_per_year = 50
-dr_season = "Summer Only (Jun-Sep)"
-dr_max_hours_per_day = 4
-dr_capacity_kw = 1.0
+# 6. Financial Assumptions (Asset Lifetime, NPV, Escalation & Measure Costs)
+with st.sidebar.expander("Financial Assumptions & Multi-Year Trajectory", expanded=False):
+    asset_life = st.number_input("Asset Lifetime (Years)", min_value=1, max_value=50, value=DEFAULT_ASSET_LIFE, step=1, key="asset_life_input")
+    start_year = st.number_input(
+        "Valuation Start Year",
+        min_value=2024,
+        max_value=2050,
+        value=DEFAULT_START_YEAR,
+        step=1,
+        key="start_year_input",
+        help="Base calendar year for multi-year cash flow evaluation (Years 1..N correspond to start_year..start_year+N-1)."
+    )
+    discount_rate = st.number_input("Discount Rate / WACC (%)", min_value=0.0, max_value=25.0, value=DEFAULT_DISCOUNT_RATE, step=0.5, format="%.1f", help="The utility's cost of capital -- discounts the grid-side (utility) NPV streams.")
+    customer_discount_rate = st.number_input("Customer Discount Rate (%)", min_value=0.0, max_value=25.0, value=discount_rate, step=0.5, format="%.1f", help="The homeowner's own discount rate for their bill-savings NPV and payback -- in practice often higher than a utility's WACC (personal opportunity cost of money, financing terms, risk tolerance). Defaults to match the WACC above; change it to model a more realistic customer perspective.")
 
-if dr_mode:
-    dr_hours_per_year = st.sidebar.number_input("DR Call Hours per Year", min_value=1, max_value=8760, value=50, step=5)
-    dr_season = st.sidebar.selectbox("DR Season of Applicability", ["Summer Only (Jun-Sep)", "Winter Only (Oct-May)", "Both Seasons"])
-    dr_max_hours_per_day = st.sidebar.slider("Max Daily Call Hours", min_value=1, max_value=24, value=4)
-    dr_capacity_kw = st.sidebar.number_input("DR Curtailment Capacity (kW)", min_value=0.1, value=1.0, step=0.5, format="%.2f")
+    # Grid Energy Price Escalation & Asset Decay — automated behind the scenes
+    enable_multi_year = st.checkbox(
+        "Enable Multi-Year Valuation Analysis (Default ON)",
+        value=True,
+        help=(
+            "Default ON: Tracks multi-year Cambium wholesale trajectories, dynamic CT carrying cost schedules, "
+            "and lifetime discounted NPV. Uncheck only for single-year screening (e.g. testing Year 1 avoided costs "
+            "under a static budget without multi-year compounding or lifetime discounting)."
+        ),
+    )
+    if not enable_multi_year:
+        st.info(
+            "ℹ️ **Single-Year Screening Mode:** Analyzing a single representative year snapshot. "
+            "Multi-year Cambium milestone interpolations and dynamic CT carrying cost schedules are bypassed."
+        )
+    escalation_mode = ESCALATION_MODE_CAMBIUM_TRAJECTORY if enable_multi_year else ESCALATION_MODE_FLAT_RATE
+    cambium_milestones = [y for y in DEFAULT_CAMBIUM_MILESTONES if y in PLANNING_YEAR_OPTIONS]
+    if not cambium_milestones:
+        cambium_milestones = [planning_year]
+    capacity_escalation_rate = float(DEFAULT_CAPACITY_ESCALATION)
+    escalation_rate = float(DEFAULT_ESCALATION_RATE)  # scalar fallback
+    degradation_rate = float(DEFAULT_DEGRADATION_RATE)
 
-# 5. Financial Lifetime & NPV Adjustments
-st.sidebar.markdown("---")
-st.sidebar.markdown("### ⏳ Asset Lifetime & NPV")
-asset_life = st.sidebar.number_input("Asset Lifetime (Years)", min_value=1, max_value=50, value=15, step=1)
-discount_rate = st.sidebar.number_input("Discount Rate / WACC (%)", min_value=0.0, max_value=25.0, value=7.0, step=0.5, format="%.1f")
-escalation_rate = st.sidebar.number_input("Grid Price Escalation (%)", min_value=-5.0, max_value=15.0, value=2.0, step=0.5, format="%.1f")
-degradation_rate = st.sidebar.number_input("Annual Efficiency Decay (%)", min_value=0.0, max_value=10.0, value=1.0, step=0.1, format="%.1f")
+    st.markdown("---")
+    # Financial Valuation defaults (preset as recommended Fisher-consistent real dollar valuation with mid-year discounting)
+    selected_financial_method = "financially_consistent"
+    selected_valuation_basis = "real"
+    selected_discount_timing = "mid_year"
+    st.session_state["selected_val_currency"] = "real"
 
-# 6. File Input Paths
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 📂 Input File Paths")
-use_custom_cwft = st.sidebar.checkbox("Use Custom CWFT CSV File", value=True)
-cwft_filepath = st.sidebar.text_input("CWFT CSV File Path", value="CWFT.csv")
-load_profiles_filepath = st.sidebar.text_input("Load Profiles CSV Path", value="load_profiles.csv")
+    with st.expander("⚙️ Advanced Financial Valuation Settings", expanded=False):
+        fin_method_choice = st.selectbox(
+            "Financial Valuation Method",
+            options=[
+                "Financially Consistent (Fisher Aligned)",
+                "Legacy Current Method (Unadjusted 2023$ Wholesale Energy)",
+            ],
+            index=0,
+            help=(
+                "Recommended: 'Financially Consistent' applies the exact Fisher equation "
+                "(1 + r_nom) = (1 + r_real) * (1 + i) to convert between nominal and real discount rates, "
+                "and harmonizes 2023$ Cambium wholesale energy prices to the valuation start dollar year."
+            ),
+        )
+        selected_financial_method = "financially_consistent" if fin_method_choice.startswith("Financially Consistent") else "current"
 
-st.sidebar.markdown("---")
-# Metadata Tracker inputs
-st.sidebar.markdown("### 🏷️ Weather Alignment Metadata")
-meta_load_weather = st.sidebar.text_input("Load Profile Weather Year", value="2012")
-meta_cambium_weather = st.sidebar.text_input("Cambium Weather Year", value="2012")
-meta_cwft_weather = st.sidebar.text_input("CWFT Weather Year", value="2012")
+        val_basis_choice = st.selectbox(
+            "Valuation Basis",
+            options=[
+                f"Real Dollars (Constant Base {int(start_year)}$)",
+                "Nominal Dollars (Escalated with Inflation)",
+            ],
+            index=0,
+            help=(
+                f"Real: Cash flows are evaluated in constant {int(start_year)} purchasing power discounted at the real discount rate. "
+                "Nominal: Cash flows compound with inflation and are discounted at the nominal WACC."
+            ),
+        )
+        selected_valuation_basis = "real" if val_basis_choice.startswith("Real") else "nominal"
+        st.session_state["selected_val_currency"] = "nominal" if selected_valuation_basis == "nominal" else "real"
 
-run_simulation = st.sidebar.button("🚀 Run Valuation Engine", type="primary", use_container_width=True)
+        discount_timing_choice = st.selectbox(
+            "Discount Timing Convention",
+            options=["Mid-Year (Continuous Cash Flow)", "Year-End (Standard)"],
+            index=0,
+            help="Mid-year assumes uniform continuous flow throughout each year (t=0.5, 1.5, ...); Year-end assumes cash flows occur at t=1,2,..."
+        )
+        selected_discount_timing = "mid_year" if discount_timing_choice.startswith("Mid-Year") else "year_end"
+
+    st.markdown("---")
+    example_gross_cost = selected_example.get("gross_measure_cost") if selected_example else None
+    example_incentive = selected_example.get("utility_incentive") if selected_example else None
+    example_admin_cost = selected_example.get("utility_admin_cost") if selected_example else None
+    example_util_om = selected_example.get("utility_ongoing_om") if selected_example else None
+    example_cust_om = selected_example.get("customer_ongoing_om") if selected_example else None
+    gross_measure_cost = st.number_input("Gross Installed Measure Cost ($)", min_value=0.0, value=(example_gross_cost if example_gross_cost is not None else DEFAULT_GROSS_MEASURE_COST), step=250.0, format="%.2f", help="Total upfront equipment, materials, and installation labor cost.")
+    utility_incentive = st.number_input("Utility Rebate / Incentive ($)", min_value=0.0, value=(example_incentive if example_incentive is not None else DEFAULT_UTILITY_INCENTIVE), step=50.0, format="%.2f", help="Customer rebate or financial incentive provided by utility.")
+    utility_admin_cost = st.number_input("Utility Admin & Marketing Cost ($)", min_value=0.0, value=(example_admin_cost if example_admin_cost is not None else DEFAULT_UTILITY_ADMIN_COST), step=25.0, format="%.2f", help="Utility administrative, marketing, and processing costs per participant.")
+    utility_ongoing_om = st.number_input("Utility Program Ongoing O&M ($/yr)", min_value=0.0, value=(float(example_util_om) if example_util_om is not None else DEFAULT_UTILITY_ONGOING_OM), step=10.0, format="%.2f", help="Annual ongoing utility program operations, administration, software, or maintenance cost per participant (defaults to $0/yr).")
+    customer_ongoing_om = st.number_input("Customer Ongoing O&M ($/yr)", min_value=0.0, value=(float(example_cust_om) if example_cust_om is not None else DEFAULT_CUSTOMER_ONGOING_OM), step=25.0, format="%.2f", help="Annual ongoing customer equipment maintenance, filter replacement, or service contract cost ($/yr).")
+    if example_gross_cost is not None:
+        st.caption(f"Pre-filled from the selected example building (installed cost estimate from the Fair Quote Tool's Fully Communicating tier, plus a $500 backup-coil add-on where applicable). Adjust freely.")
+
+run_simulation = st.sidebar.button("Run Valuation Engine", type="primary", width="stretch")
 
 if 'simulation_executed' not in st.session_state:
     st.session_state['simulation_executed'] = False
@@ -1060,122 +1518,464 @@ if 'saved_runs' not in st.session_state:
 if run_simulation:
     st.session_state['simulation_executed'] = True
 
+if st.session_state.get('simulation_executed', False):
+    if st.sidebar.button("🏠 Home / Info Screen", width="stretch", help="Return to the Instructions & Setup screen"):
+        st.session_state['simulation_executed'] = False
+        st.rerun()
+
+st.sidebar.markdown("---")
+st.sidebar.caption(f"⚠️ **Disclaimer:** {TOOL_DISCLAIMER_TEXT}")
+
 # ==============================================================================
 # MAIN PANEL
 # ==============================================================================
+
+# Top-of-UI Persona View Switcher (Future Use Case Mock-Up)
+with st.container(border=True):
+    mock_hdr_col, mock_ctrl_col, mock_home_col = st.columns([1.1, 1.8, 0.7], gap="medium")
+    with mock_hdr_col:
+        st.markdown(
+            """<div style="padding-top: 2px;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 3px;">
+                    <span style="background: #E0F2FE; color: #0284C7; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 4px; border: 1px solid #BAE6FD; letter-spacing: 0.5px;">MOCK-UP</span>
+                    <span style="font-weight: 700; color: #0F172A; font-size: 0.92rem;">Stakeholder View</span>
+                </div>
+                <p style="margin: 0; font-size: 0.76rem; color: #64748B; line-height: 1.3;">
+                    Non-functional future prototype for persona-tailored dashboards
+                </p>
+            </div>""",
+            unsafe_allow_html=True
+        )
+    with mock_ctrl_col:
+        view_mode = st.radio(
+            "Stakeholder View Selector",
+            options=["Utility", "Manufacturer", "Tech Research"],
+            index=0,
+            horizontal=True,
+            label_visibility="collapsed",
+            help="Non-functional mock-up demonstrating future UI tailoring for different stakeholder groups."
+        )
+    with mock_home_col:
+        st.markdown("<div style='padding-top: 2px;'></div>", unsafe_allow_html=True)
+        if st.button("🏠 Home", width="stretch", help="Return to the original Instructions & Setup info screen."):
+            st.session_state['simulation_executed'] = False
+            st.rerun()
+
+    persona_notes = {
+        "Utility": (
+            "**Utility View**: Configured for IRP resource planners and regulatory commissions. "
+            "Prioritizes generation capacity value (ECC of CT), TRC/RIM cost-effectiveness tests, and bulk transmission/local feeder coincident peak reductions."
+        ),
+        "Manufacturer": (
+            "**Manufacturer View**: Configured for HVAC, heat pump, and thermal storage OEMs. "
+            "Prioritizes customer electric bill savings, payback horizons, equipment COP curves under freeze conditions, and utility incentive optimization."
+        ),
+        "Tech Research": (
+            "**Tech Research View**: Configured for national labs, universities, and energy modelers. "
+            "Prioritizes full 8,760-hour marginal cost timeseries, temperature-driven LOLP risk curves, emissions abatement rates, and dynamic DR dispatch."
+        )
+    }
+
+    st.markdown(
+        f"""<div style="margin-top: 8px; padding: 8px 12px; background: #F8FAFC; border-left: 3px solid #0284C7; border-radius: 0 6px 6px 0; font-size: 0.80rem; color: #334155; line-height: 1.4;">
+            💡 {persona_notes[view_mode]} <span style="color: #94A3B8; font-style: italic;">(Future use case preview — calculations currently unified)</span>
+        </div>""",
+        unsafe_allow_html=True
+    )
+
+st.write("")  # Clear vertical separation between header boxed card and dashboard content
+
 if not st.session_state['simulation_executed']:
-    st.info("💡 **Welcome:** Verify your setting panels in the sidebar and click **Run Valuation Engine** to execute calculations.")
+    st.info("**Welcome:** Verify your setting panels in the sidebar and click **Run Valuation Engine** to execute calculations.")
     
     welcome_tab_instruct, welcome_tab_weather_gen = st.tabs([
-        "📋 Instructions & Setup",
-        "🌩️ AMY Weather Generator"
+        "Instructions & Setup",
+        "AMY Weather Generator"
     ])
     
     with welcome_tab_instruct:
+        st.markdown(TOOL_DISCLAIMER_HTML, unsafe_allow_html=True)
+        st.markdown("##### Before you run, check two things:")
         st.markdown(
-            """<div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; padding: 30px; border-radius: 12px; margin-top: 10px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); font-family: sans-serif;">
-<h3 style="margin-top: 0; color: #1E3A8A; font-weight: 700; border-bottom: 2px solid #DBEAFE; padding-bottom: 8px;">
-📋 Instructions: Preparing Inputs for Energy & Capacity Valuation
-</h3>
-<p style="color: #475569; line-height: 1.6; font-size: 1.05rem;">
-To calculate both <strong>Energy Avoided Cost Savings</strong> and <strong>Capacity Deferral Savings (from CWFT)</strong> in a single run, the calculator requires two chronologically synchronized CSV files.
-</p>
-<h4 style="color: #0F766E; margin-top: 20px; font-weight: 600;">1. Load Profiles Input (<code>load_profiles.csv</code>)</h4>
-<p style="color: #475569; line-height: 1.6; margin-bottom: 8px;">
-This file contains the hourly electricity consumption (kW) for your baseline and proposed systems (e.g. standard vs. high-efficiency heat pump), typically simulated in EnergyPlus.
-</p>
-<ul style="padding-left: 20px; color: #475569; line-height: 1.6;">
-<li><strong>Format:</strong> Must contain exactly <strong>8,760 rows</strong> of hourly data.</li>
-<li><strong>Columns:</strong> An <code>Hour</code> index column (1 to 8760) and at least one load profile column (e.g. <code>Standard_Heat_Pump_kW</code>). You can include multiple columns to evaluate several systems side-by-side.</li>
-<li><strong>Units:</strong> Electric demand must be in <strong>kilowatts (kW)</strong>.</li>
-</ul>
-<h4 style="color: #0F766E; margin-top: 20px; font-weight: 600;">2. Capacity Worth Factor Table Input (<code>CWFT.csv</code>)</h4>
-<p style="color: #475569; line-height: 1.6; margin-bottom: 8px;">
-This file allocates fixed annual generation capacity value ($/kW-yr) into hourly weights based on grid reliability risk.
-</p>
-<ul style="padding-left: 20px; color: #475569; line-height: 1.6;">
-<li><strong>Format:</strong> Must contain exactly <strong>8,760 rows</strong>.</li>
-<li><strong>Columns:</strong> An <code>Hour</code> index column (1 to 8760) and a <code>CWFT</code> column containing the allocation weights.</li>
-<li><strong>Constraint:</strong> The sum of the <code>CWFT</code> column <strong>MUST equal exactly 1.0 (100%)</strong> so that the annual capacity value is precisely recovered.</li>
-</ul>
-<h4 style="color: #0F766E; margin-top: 20px; font-weight: 600;">🔑 How to Find an NREL URDB Rate Label</h4>
-<p style="color: #475569; line-height: 1.6; margin-bottom: 8px;">
-To import custom tariffs dynamically from NREL's OpenEI database:
-</p>
-<ol style="padding-left: 20px; color: #475569; line-height: 1.6;">
-<li>Go to the <a href="https://openei.org/wiki/Utility_Rate_Database" target="_blank" style="color: #0D9488; font-weight: 600; text-decoration: underline;">NREL Utility Rate Database (URDB)</a>.</li>
-<li>Search for your utility company (e.g., <em>"Georgia Power Co"</em>) and select your target rate plan.</li>
-<li>Look at the URL in your browser address bar. The <strong>Rate Label</strong> is the final segment of the URL (e.g., in <code>https://openei.org/apps/USURDB/rate/view/5d4b00595457a3e73a0e6988</code>, the label is <code>5d4b00595457a3e73a0e6988</code>).</li>
-</ol>
-<h4 style="color: #B45309; margin-top: 25px; border-top: 1px solid #FED7AA; padding-top: 15px; font-weight: 600;">
-⚠️ Critical Alignment Rules to Satisfy Both Calculations
-</h4>
-<p style="color: #475569; line-height: 1.6; margin-bottom: 8px;">
-Because grid risk and heat pump loads are highly non-linear and temperature-coincident, your files must align:
-</p>
-<ol style="padding-left: 20px; color: #475569; line-height: 1.6;">
-<li><strong>Weather Year Match:</strong> Both the building load shape (E+ output) and the grid risk shape (CWFT) must represent the <strong>same historical weather year</strong> (e.g., 2012 AMY).</li>
-<li><strong>Calendar Match:</strong> Both files must start on the same day of the week (e.g., if 2012 started on Sunday, Hour 1 must be Sunday for both load and CWFT).</li>
-<li><strong>Local Standard Time:</strong> Disable daylight savings offsets in your building simulations to ensure hours 1 to 8760 line up exactly.</li>
-</ol>
-<p style="color: #64748B; font-style: italic; margin-top: 20px; border-top: 1px solid #E2E8F0; padding-top: 15px;">
-💡 <b>Note:</b> A default mock setup (dual-peak 2012 weather profile for AL/GA) will be written to <code>CWFT.csv</code> and <code>load_profiles.csv</code> automatically in your main directory if the files are not found on execution.
-</p>
-</div>""",
-            unsafe_allow_html=True
+            "1. **Load profile CSV** — 8,760 hourly rows; baseline + proposed columns (kW)\n"
+            "2. **Weather years match** — load data and Cambium grid data both align to the same weather year"
         )
-        
+        st.caption("No load files yet? Default examples are generated automatically the first time you run.")
+        st.info("💡 **Automated Grid Data:** Cambium hourly grid data is downloaded automatically on-demand from the NLR Scenario Viewer if not already cached locally.")
+
+        with st.expander("NLR Cambium Auto-Downloader & Data Guide"):
+            st.markdown(
+                """**Automated On-Demand Retrieval:**
+- When you select your target states and click **Run Valuation Engine**, the tool automatically checks `Cambium_Hourly_Data_raw/`.
+- If missing, it connects directly to the NLR Scenario Viewer cloud data store, uses HTTP Range requests to target only your selected states/balancing areas, and extracts the CSVs in seconds (~2–4s per state).
+- Extracted files remain cached locally in `Cambium_Hourly_Data_raw/` for 100% offline reuse.
+
+**Manual Placement (Optional / Air-Gapped Environments):**
+1. Visit the [NLR Cambium Scenario Viewer](https://scenarioviewer.nlr.gov/) or NLR data portal.
+2. Select your desired dataset (e.g. Cambium 2024), **Scenario** (e.g. `MidCase`), **Geography / State** (e.g. `GA`, `AL`), and **Planning Horizon Year** (e.g. `2040`).
+3. Download the hourly dataset and extract the `.csv` files into the `Cambium_Hourly_Data_raw/` directory in the project root."""
+            )
+
+        with st.expander("File format details (Load Profiles & CWFT)"):
+            st.markdown(
+                """**Load Profiles (`load_profiles.csv`)** — hourly electricity consumption (kW) for your baseline and proposed systems (e.g. standard vs. high-efficiency heat pump), typically simulated in EnergyPlus.
+- **Format:** exactly 8,760 rows of hourly data.
+- **Columns:** an `Hour` index column (1–8760) plus at least one load profile column (e.g. `Standard_Heat_Pump_kW`). Multiple columns can be included to compare several systems.
+- **Units:** kilowatts (kW).
+
+**Capacity Worth Factor Table (`CWFT.csv`)** — allocates fixed annual generation capacity value ($/kW-yr) into hourly weights based on grid reliability risk.
+- **Format:** exactly 8,760 rows.
+- **Columns:** an `Hour` index column (1–8760) and a `CWFT` column of allocation weights.
+- **Constraint:** the `CWFT` column must sum to exactly 1.0 (100%) so annual capacity value is recovered precisely."""
+            )
+
+        with st.expander("How to find an NLR URDB rate label"):
+            st.markdown(
+                """1. Go to the [NLR Utility Rate Database (URDB)](https://openei.org/wiki/Utility_Rate_Database).
+2. Search for your utility (e.g. *"Georgia Power Co"*) and select your target rate plan.
+3. The **Rate Label** is the last segment of the URL — e.g. in `https://openei.org/apps/USURDB/rate/view/5d4b00595457a3e73a0e6988`, the label is `5d4b00595457a3e73a0e6988`."""
+            )
+
+        with st.expander("Why file alignment matters"):
+            st.markdown(
+                """Grid risk and building loads are both temperature-driven, so your files must line up hour-for-hour:
+1. **Weather year match:** the building load shape (E+ output) and the grid risk shape (CWFT) must represent the same historical weather year (e.g. 2012 AMY).
+2. **Calendar match:** both files must start on the same day of the week.
+3. **Local standard time:** disable daylight savings in building simulations so hours 1–8760 line up exactly."""
+            )
+
     with welcome_tab_weather_gen:
         render_weather_generator("welcome")
 else:
+    col_nav_home, col_nav_status = st.columns([1.2, 3.8])
+    with col_nav_home:
+        if st.button("← Back to Instructions & Setup", key="btn_nav_home_main", type="secondary"):
+            st.session_state['simulation_executed'] = False
+            st.rerun()
+    with col_nav_status:
+        st.caption("Viewing valuation dashboard. Click this button or '🏠 Home' above to return to setup instructions.")
+
     if not target_states:
-        st.warning("⚠️ **Selection Required:** Please choose at least one state in the sidebar multi-select.")
+        st.warning("**Selection Required:** Please choose at least one state in the sidebar multi-select.")
     else:
+        # Pre-execution check: Verify Cambium hourly data is downloaded
+        if escalation_mode == ESCALATION_MODE_CAMBIUM_TRAJECTORY:
+            missing_milestones = check_missing_cambium_milestones(
+                target_states=target_states,
+                selected_scenario=selected_scenario,
+                milestone_years=cambium_milestones,
+            )
+            missing_states_set = set()
+            for sts in missing_milestones.values():
+                missing_states_set.update(sts)
+            missing_states = sorted(list(missing_states_set))
+            missing_years_str = ", ".join(sorted(missing_milestones.keys())) if missing_milestones else ""
+        else:
+            missing_states = check_missing_cambium_data(
+                target_states=target_states,
+                selected_scenario=selected_scenario,
+                planning_year=planning_year
+            )
+            missing_years_str = planning_year
+
+        if missing_states:
+            st.warning(
+                f"⚠️ **Cambium Grid Data Missing:** Hourly grid data for state(s) **{', '.join(missing_states)}** "
+                f"({selected_scenario} | Year(s): {missing_years_str}) is not yet in local storage."
+            )
+            col_dl_btn, col_dl_info = st.columns([1.6, 3.4])
+            with col_dl_btn:
+                if st.button(
+                    f"📥 Auto-Download from NLR ({', '.join(missing_states)})",
+                    key="btn_auto_download_cambium",
+                    type="primary"
+                ):
+                    prog_bar = st.progress(0, text="Connecting to NLR Scenario Viewer...")
+                    try:
+                        def _cb(msg, frac):
+                            prog_bar.progress(int(frac * 100), text=msg)
+                        if escalation_mode == ESCALATION_MODE_CAMBIUM_TRAJECTORY:
+                            download_missing_cambium_milestones(
+                                target_states=target_states,
+                                selected_scenario=selected_scenario,
+                                milestone_years=cambium_milestones,
+                                progress_callback=_cb
+                            )
+                        else:
+                            download_cambium_data(
+                                target_states=missing_states,
+                                selected_scenario=selected_scenario,
+                                planning_year=planning_year,
+                                progress_callback=_cb
+                            )
+                        st.success(f"Downloaded and extracted grid data for {', '.join(missing_states)}!")
+                        st.cache_data.clear()
+                        st.rerun()
+                    except Exception as dl_err:
+                        st.error(f"Failed to auto-download from NLR: {dl_err}")
+            with col_dl_info:
+                st.caption(
+                    "The tool automatically streams only the required balancing area CSVs directly from NLR's cloud storage "
+                    "using HTTP range requests (~2–4 seconds per state) and saves them locally for permanent offline reuse."
+                )
+
+            # Look up specific balancing areas and sample filenames for missing states
+            needed_bas = []
+            for st_code in missing_states:
+                bas = STATE_TO_BALANCING_AREAS.get(st_code.upper(), [])
+                needed_bas.extend(bas)
+            needed_bas_str = ", ".join(needed_bas) if needed_bas else "constituent balancing areas"
+            sample_filenames = [
+                f"`Cambium24_{selected_scenario}_hourly_{ba}_{planning_year}.csv`" for ba in needed_bas[:4]
+            ]
+            sample_str = ", ".join(sample_filenames)
+            raw_dir_abs = os.path.abspath("./Cambium_Hourly_Data_raw")
+
+            with st.expander("🛠️ Manual Download Instructions & File Placement Guide (Fallback)", expanded=False):
+                st.markdown(
+                    f"""
+                    ### How to Manually Download and Place Cambium Grid Data
+                    If the automated cloud download fails (for example, if NLR's upstream AWS S3 cloud storage returns `HTTP 403 Forbidden` due to backend IAM restrictions, or if your machine is behind a firewall):
+
+                    1. **Open the NLR Scenario Viewer**:
+                       - Go to the [NLR Cambium Scenario Viewer](https://scenarioviewer.nlr.gov/?project=5c7bef16-7e38-4094-92ce-8b03dfa93380) or the [NLR Cambium Datasets Portal](https://www.nlr.gov/analysis/cambium.html).
+                    2. **Locate the Package**:
+                       - Filter by **Scenario**: `{selected_scenario}`
+                       - Filter by **Time Resolution**: `hourly`
+                       - Filter by **Location Type**: `Balancing Areas`
+                       - Download the dataset package ZIP (e.g., `Cambium24_{selected_scenario}_hourly_balancingArea.zip`).
+                    3. **Extract the Balancing Area CSV File(s)**:
+                       - Required Balancing Areas for **{', '.join(missing_states)}**: **{needed_bas_str}**
+                       - Files needed: {sample_str}
+                    4. **Place the Files in `./Cambium_Hourly_Data_raw/`**:
+                       - Copy the extracted `.csv` files into the local folder:
+                         ```
+                         ./Cambium_Hourly_Data_raw/
+                         ```
+                       - Destination folder path: `{raw_dir_abs}`
+                    5. **Rerun the Tool**:
+                       - Once the CSV files are placed in that folder, click the **Rerun** button in the top right or press **R** to resume analysis immediately.
+                    """
+                )
+            st.stop()
+
+        # Pre-execution check: If Cambium Net-Demand proxy is selected with GEA mode, verify GEA data
+        # Note: Default aggregation_level is "state", which is already checked and handled by check_missing_cambium_data above.
+
         try:
             # 1. Load profiles and grid aggregated data
-            default_load_path = generate_default_load_profiles_file(load_profiles_filepath)
+            if load_profiles_filepath == "load_profiles.csv":
+                generate_default_load_profiles_file("load_profiles.csv")
             load_profiles_df = load_load_profiles_from_csv(load_profiles_filepath)
             profile_columns = [col for col in load_profiles_df.columns if col != 'Hour']
+            active_cols = [baseline_col] if dr_mode else [baseline_col, proposed_col]
+            for w in get_load_profile_warnings(load_profiles_df, active_cols):
+                st.warning(f"Load profile data gap: {w}")
             
-            raw_df = load_and_aggregate_data(
-                target_states, 
-                selected_scenario, 
-                weather_case, 
+            raw_df, cambium_ingestion_warnings = load_and_aggregate_data(
+                target_states,
+                selected_scenario,
+                weather_case,
                 target_year=meta_load_weather,
                 planning_year=planning_year
             )
+            for w in cambium_ingestion_warnings:
+                st.warning(f"Cambium data file skipped: {w}")
+
+            multi_year_active = (escalation_mode == ESCALATION_MODE_CAMBIUM_TRAJECTORY)
+            milestone_dfs = {}
+            if multi_year_active:
+                try:
+                    milestone_dfs, multi_warnings = load_cambium_milestones(
+                        target_states=target_states,
+                        selected_scenario=selected_scenario,
+                        milestone_years=cambium_milestones,
+                        weather_case=weather_case,
+                        target_year=meta_load_weather,
+                    )
+                    for w in multi_warnings:
+                        st.warning(f"Cambium multi-year milestone data: {w}")
+                except Exception as m_err:
+                    st.warning(f"Could not load all Cambium milestones ({m_err}). Falling back to planning year.")
+                    milestone_dfs = {}
+
             datetime_series = raw_df['Datetime']
             
             # Retrieve mapped variables for reporting
             mapped_e_col = raw_df['Mapped_Energy_Col'].iloc[0] if raw_df['Mapped_Energy_Col'].iloc[0] else 'lmp_energy (default)'
             mapped_c_col = raw_df['Mapped_Carbon_Col'].iloc[0] if raw_df['Mapped_Carbon_Col'].iloc[0] else 'co2_combust (default)'
             
-            # Load CWFT array
-            if use_custom_cwft:
-                generate_default_cwft_file(cwft_filepath)
-                cwft_array = load_cwft_from_csv(cwft_filepath)
-            else:
-                cwft_array = raw_df['CWFT_derived'].to_numpy()
-                
-            results_df = calculate_avoided_costs(raw_df, cap_value, trans_value, dist_value, carbon_tax, cwft_array)
-            
             # Setup Baseline and Proposed loads
+            baseline_load = load_profiles_df[baseline_col].to_numpy()
+
+            # Extract hourly temperature array (if present from EPW weather)
+            temp_arr = raw_df['Temperature_F'].to_numpy() if 'Temperature_F' in raw_df.columns else None
+            weather_source_attr = raw_df.attrs.get(
+                "weather_source",
+                str(raw_df["Weather_Source"].iloc[0]) if "Weather_Source" in raw_df.columns else "measured_file",
+            )
+
+            # Reference Weather-Based Dual-Peak CWF (always computed for comparator & fallback)
+            weather_comparator_cwft = calculate_southeast_dual_peak_cwf(
+                datetime_series=datetime_series,
+                winter_weight=winter_split_pct / 100.0,
+                summer_weight=(100.0 - winter_split_pct) / 100.0,
+                temperature_array=temp_arr,
+                freeze_threshold_f=freeze_threshold_f,
+                heat_threshold_f=heat_threshold_f,
+                lag_days=lag_days,
+                lag_weight=lag_weight_pct / 100.0,
+            )
+
+            system_stress_eval = None
+            cambium_stress_eval = None
+            effective_cwf_method = selected_cwf_method
+
+            # Capacity Risk Allocation (CWF Array)
+            if selected_cwf_method in [CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL, CAMBIUM_NET_DEMAND_CWF_LABEL]:
+                is_seasonal = (selected_cwf_method == CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL)
+                cambium_stress_eval = load_cambium_net_demand_stress_weights(
+                    target_states=target_states,
+                    selected_scenario=selected_scenario,
+                    planning_year=planning_year,
+                    raw_directory="./Cambium_Hourly_Data_raw",
+                    custom_tz=profile_utc_offset,
+                    seasonal_split=is_seasonal,
+                    winter_weight=winter_split_pct / 100.0 if is_seasonal else 0.60,
+                    summer_weight=(100.0 - winter_split_pct) / 100.0 if is_seasonal else 0.40,
+                    aggregation_level="state",
+                    top_n_peak_hours=top_n_peak_hours,
+                    scarcity_price_weight=scarcity_price_weight if is_seasonal else 0.0,
+                )
+                if cambium_stress_eval.get("is_qualified"):
+                    cwft_array = cambium_stress_eval["cwft_array"]
+                    effective_cwf_method = selected_cwf_method
+                    w_diag = cambium_stress_eval['diagnostics'].get('active_winter_hours', int(round(top_n_peak_hours * (winter_split_pct / 100.0))))
+                    s_diag = cambium_stress_eval['diagnostics'].get('active_summer_hours', top_n_peak_hours - w_diag)
+                    tot_diag = cambium_stress_eval['diagnostics'].get('active_hours', top_n_peak_hours)
+                    split_desc = (
+                        f"Seasonal split ({winter_split_pct:.0f}% Winter [{w_diag} hrs] / {100.0 - winter_split_pct:.0f}% Summer [{s_diag} hrs])"
+                        if is_seasonal else "Annual exceedance"
+                    )
+                    blend_note = (
+                        f" | Scarcity-weighted price blend active (weight: {scarcity_price_weight:.2f})"
+                        if (is_seasonal and scarcity_price_weight > 0.0)
+                        else ""
+                    )
+                    st.info(
+                        f"ℹ️ **Cambium State-Level Net-Demand Proxy Active:** {split_desc}{blend_note} "
+                        f"evaluated for {', '.join(target_states)} (BAs: {', '.join(cambium_stress_eval.get('needed_bas', []))}), "
+                        f"modeled year {planning_year}, 2012 weather basis. Active stress hours: {tot_diag}."
+                    )
+                else:
+                    cwft_array = weather_comparator_cwft
+                    effective_cwf_method = f"Southeast Dual-Peak (Weather Fallback: {cambium_stress_eval.get('status', 'missing data')})"
+                    st.warning(
+                        f"⚠️ **Cambium Net-Demand Notice:** {cambium_stress_eval.get('warning', 'Missing constituent BA files')}. "
+                        "Using Southeast Dual-Peak weather capacity weights as fallback."
+                    )
+            elif selected_cwf_method in [SYSTEM_STRESS_CWF_LABEL, CAMBIUM_NET_DEMAND_CWF_LABEL]:
+                effective_stress_weather_case = (
+                    meta_load_weather if weather_case == "Baseline" else weather_case
+                )
+                system_stress_eval = evaluate_system_stress_capacity_proxy(
+                    selected_states=target_states,
+                    weather_case=effective_stress_weather_case,
+                    weather_fallback_cwft=weather_comparator_cwft,
+                    profile_year_basis=profile_year_basis,
+                    weather_source=weather_source_attr,
+                    utc_offset_hours=profile_utc_offset,
+                    user_confirmed_offset=user_confirmed_utc_offset,
+                    interval_convention=profile_interval_convention,
+                    percentile=stress_percentile,
+                    api_key=eia_api_key_session,
+                    force_refresh=force_eia_cache_refresh,
+                    load_df=load_profiles_df,
+                    active_profile_cols=active_cols,
+                    datetime_series=datetime_series,
+                    cambium_planning_year=planning_year,
+                    stress_year=selected_stress_year,
+                )
+                cwft_array = system_stress_eval["cwft_array"]
+                effective_cwf_method = system_stress_eval["effective_method"]
+                for sw in system_stress_eval.get("warnings", []):
+                    if system_stress_eval.get("fallback_triggered"):
+                        st.warning(f"⚠️ **System-Stress Proxy Notice:** {sw}")
+                    else:
+                        st.info(f"ℹ️ **System-Stress Proxy Notice:** {sw}", icon="ℹ️")
+                if cwft_array is None:
+                    st.error("System-stress capacity weights and weather fallback are both unavailable.")
+                    st.stop()
+            elif "Southeast Dual-Peak" in selected_cwf_method:
+                cwft_array = weather_comparator_cwft
+            elif "Ambient Temperature Severity" in selected_cwf_method:
+                weather_arr = temp_arr if temp_arr is not None else np.full(len(datetime_series), 65.0)
+                cwft_array = calculate_cwf_temperature_exceedance(
+                    temperature_array=weather_arr,
+                    datetime_series=datetime_series,
+                    freeze_threshold_f=freeze_threshold_f,
+                    heat_threshold_f=heat_threshold_f,
+                    winter_weight=winter_split_pct / 100.0,
+                    summer_weight=(100.0 - winter_split_pct) / 100.0
+                )
+            elif "Cambium Price-Exceedance LOLP" in selected_cwf_method:
+                cwft_array = calculate_cwf_lolp_proxy(raw_df['Cambium_Energy_MWh'].to_numpy(), alpha=lolp_alpha)
+            elif "Top-N Peak Hours" in selected_cwf_method:
+                cwft_array = calculate_cwf_top_n(raw_df['Cambium_Energy_MWh'].to_numpy(), top_n=top_n_peak_hours, weighting_method="exceedance")
+            elif "Wholesale Peaker Rent" in selected_cwf_method:
+                cwft_array = calculate_cwf_peaker_rent(raw_df['Cambium_Energy_MWh'].to_numpy(), heat_rate=peaker_heat_rate, gas_price=peaker_gas_price)
+            else:
+                if cwft_uploaded_file is not None:
+                    cwft_array = load_cwft_file(cwft_uploaded_file)
+                else:
+                    if cwft_filepath == "CWFT.csv":
+                        generate_default_cwft_file("CWFT.csv")
+                    cwft_array = load_cwft_file(cwft_filepath)
+
+            # Persist for sidebar popup preview
+            st.session_state["_last_cwft_array"] = cwft_array
+            st.session_state["_last_datetime_series"] = datetime_series
+
+            # Localized Feeder Distribution Weights
+            dist_weight_array = calculate_feeder_pcaf_weights(
+                feeder_type=selected_feeder_type,
+                load_array=baseline_load,
+                price_array=raw_df['Cambium_Energy_MWh'].to_numpy(),
+                datetime_series=datetime_series,
+                top_n=100
+            )
+
+            results_df = calculate_avoided_costs(
+                raw_df, cap_value, trans_value, dist_value, carbon_tax, cwft_array, dist_weight_array=dist_weight_array
+            )
+
             if dr_mode:
-                baseline_col = st.sidebar.selectbox("Baseline Profile for DR", options=profile_columns, index=0)
-                baseline_load = load_profiles_df[baseline_col].to_numpy()
-                
                 dr_reduction, dr_indices = dispatch_dr_program(
                     datetime_series, cwft_array, dr_hours_per_year, dr_season, dr_max_hours_per_day, dr_capacity_kw, baseline_load
                 )
                 proposed_load = baseline_load - dr_reduction
                 load_reduction = dr_reduction
-                st.sidebar.info(f"DR Mode Active: {len(dr_indices)} hours dispatched. Proposed load is Baseline - DR.")
+                st.sidebar.info(f"DR Mode Active: {len(dr_indices)} hours dispatched. Proposed load is Baseline − DR.")
+                if selected_cwf_method == SYSTEM_STRESS_CWF_LABEL:
+                    st.warning(
+                        "⚠️ **DR Dispatch Rescheduling Notice:** In Demand Response mode, selecting the "
+                        "**Public-data system-stress proxy (EIA)** reschedules DR curtailment into the highest "
+                        "observed BA net-demand hours. Because the dispatched hours change, **Wholesale Energy "
+                        "savings, Customer Retail Bills, and T&D deferral can also change** alongside Generation "
+                        "Capacity. See the **Same-Dispatch Weather Comparator** table below to isolate pure "
+                        "capacity valuation differences on the identical dispatch schedule."
+                    )
             else:
-                baseline_col = st.sidebar.selectbox("Baseline Load Profile", options=profile_columns, index=0)
-                proposed_col = st.sidebar.selectbox("Proposed Load Profile", options=profile_columns, index=min(1, len(profile_columns)-1))
-                baseline_load = load_profiles_df[baseline_col].to_numpy()
                 proposed_load = load_profiles_df[proposed_col].to_numpy()
                 load_reduction = baseline_load - proposed_load
+
+            # Generation-capacity accreditation derate: DR programs rarely deliver
+            # 100% of nameplate curtailment when called (opt-outs, non-performance,
+            # M&V shortfall), so only a fraction of load_reduction counts as firm
+            # capacity for the Gen Capacity ($/kW-yr) credit. Metered energy savings
+            # (and T&D deferral, which is driven by actual local coincidence rather
+            # than a portfolio-wide reliability statistic) are left undiminished.
+            dr_capacity_derate = dr_performance_factor if dr_mode else 1.0
             
             # 2. Retail Tariff Lost Revenue Calculations via URDB Compliance Engine
             if active_tariff_json is not None:
@@ -1199,15 +1999,41 @@ else:
                 
             annual_lost_revenue = ann_bill_baseline - ann_bill_proposed
             
+            # Hourly Customer Retail Rate & Cost (for the Graphs tab's weekly, duration,
+            # and cumulative charts). get_hourly_energy_rate() only reflects the first
+            # tier's rate (see its docstring) and ignores the fixed monthly charge, so
+            # the raw hourly product alone won't sum to the same annual total as
+            # calculate_urdb_bill() above for a tiered tariff or usage that crosses a
+            # tier threshold. Rescale each hourly series so it sums to the exact
+            # official annual bill -- preserves the hourly shape the charts need while
+            # keeping every tab's annual $ totals reconciled with each other.
+            hourly_retail_rate = get_hourly_energy_rate(
+                datetime_series,
+                active_tariff_json if active_tariff_json is not None else fallback_rate_json
+            )
+            baseline_cost_hr = hourly_retail_rate * baseline_load
+            proposed_cost_hr = hourly_retail_rate * proposed_load
+            baseline_hr_sum = baseline_cost_hr.sum()
+            proposed_hr_sum = proposed_cost_hr.sum()
+            if baseline_hr_sum > 0:
+                baseline_cost_hr = baseline_cost_hr * (ann_bill_baseline / baseline_hr_sum)
+            if proposed_hr_sum > 0:
+                proposed_cost_hr = proposed_cost_hr * (ann_bill_proposed / proposed_hr_sum)
+            
             # 3. Grid Avoided Cost Calculations
             reduction_mwh = load_reduction / 1000.0
-            
-            gen_cap_savings_h = reduction_mwh * results_df['Gen_Capacity_Value_MWh'].to_numpy()
+            # Capacity-accreditation-derated reduction, used for the Generation Capacity
+            # component only (see dr_capacity_derate above).
+            capacity_reduction_mwh = reduction_mwh * dr_capacity_derate
+
+            gen_cap_savings_h = capacity_reduction_mwh * results_df['Gen_Capacity_Value_MWh'].to_numpy()
             trans_savings_h = reduction_mwh * results_df['Trans_Value_MWh'].to_numpy()
             dist_savings_h = reduction_mwh * results_df['Dist_Value_MWh'].to_numpy()
             energy_savings_h = reduction_mwh * results_df['Cambium_Energy_MWh'].to_numpy()
             emissions_savings_h = reduction_mwh * results_df['Emissions_Value_MWh'].to_numpy()
-            total_savings_h = reduction_mwh * results_df['Total_Avoided_Cost_MWh'].to_numpy()
+            # Summed explicitly (rather than reduction_mwh * Total_Avoided_Cost_MWh) since
+            # the Gen Capacity component above may use a different (derated) reduction basis.
+            total_savings_h = gen_cap_savings_h + trans_savings_h + dist_savings_h + energy_savings_h + emissions_savings_h
             
             annual_gen_cap_savings = gen_cap_savings_h.sum()
             annual_trans_savings = trans_savings_h.sum()
@@ -1216,69 +2042,355 @@ else:
             annual_emissions_savings = emissions_savings_h.sum()
             annual_grid_savings = total_savings_h.sum()
             
-            # 4. Multi-year NPV discounting
+            # 4. Multi-year NPV discounting & Dynamic Hourly Cambium Trajectory
             years = np.arange(1, asset_life + 1)
             discount_pct = discount_rate / 100.0
+            customer_discount_pct = customer_discount_rate / 100.0
             escalation_pct = escalation_rate / 100.0
             retail_escalation_pct = retail_escalation_rate / 100.0
             degradation_pct = degradation_rate / 100.0
-            
-            grid_esc_factors = (1 + escalation_pct) ** (years - 1)
+
             retail_esc_factors = (1 + retail_escalation_pct) ** (years - 1)
             deg_factors = (1 - degradation_pct) ** (years - 1)
             disc_factors = 1 / ((1 + discount_pct) ** years)
-            
-            grid_pv_multipliers = (grid_esc_factors * deg_factors) * disc_factors
+            customer_disc_factors = 1 / ((1 + customer_discount_pct) ** years)
+
             retail_pv_multipliers = (retail_esc_factors * deg_factors) * disc_factors
+            customer_pv_multipliers = (retail_esc_factors * deg_factors) * customer_disc_factors
+
+            cash_flow_table_df = None
+            npv_bridge_df = None
+
+            if multi_year_active and milestone_dfs:
+                milestone_energy_prices = {yr: mdf['Cambium_Energy_MWh'].to_numpy() for yr, mdf in milestone_dfs.items()}
+                milestone_carbon = {yr: mdf['Cambium_Carbon_kg_MWh'].to_numpy() for yr, mdf in milestone_dfs.items()}
+                target_years = [int(start_year) + t - 1 for t in range(1, asset_life + 1)]
+                interpolated_energy = interpolate_cambium_milestone_8760(milestone_energy_prices, target_years)
+                interpolated_carbon = interpolate_cambium_milestone_8760(milestone_carbon, target_years)
+
+                capacity_cost_schedule = None
+                if use_serc_trajectory:
+                    try:
+                        serc_model = SERCCapacityModel()
+                        u_target = selected_serc_utility if (selected_serc_utility in serc_model.benchmarks or selected_serc_utility.lower() in serc_model.ALIAS_MAP) else "SERC Weighted Composite"
+                        curr_name = "nominal" if selected_valuation_basis == "nominal" else "real"
+                        proj_df = serc_model.get_projection(
+                            start_year=min(target_years),
+                            end_year=max(target_years),
+                            utility=u_target,
+                            currency=curr_name,
+                            capacity_escalation_adder=cap_adder_input,
+                            base_cost_override=float(cap_value),
+                            capex_override=builder_capex,
+                            lfcr_override=builder_fcr,
+                            fom_override=builder_fom,
+                        )
+                        capacity_cost_schedule = dict(zip(proj_df["year"], proj_df["gross_ecc_per_kw_yr"]))
+                    except Exception as sched_err:
+                        st.warning(f"⚠️ Capacity cost schedule generation notice: {sched_err}. Falling back to baseline escalator.")
+                        capacity_cost_schedule = None
+
+                multi_res = calculate_multi_year_avoided_costs_and_npv(
+                    asset_life=asset_life,
+                    start_year=int(start_year),
+                    interpolated_energy_prices=interpolated_energy,
+                    load_reduction=load_reduction,
+                    cwft_array=cwft_array,
+                    pcaf_array=results_df['PCAF_Weight'].to_numpy(),
+                    cap_value=cap_value,
+                    trans_value=trans_value,
+                    dist_value=dist_value,
+                    carbon_tax=carbon_tax,
+                    discount_rate=discount_rate,
+                    customer_discount_rate=customer_discount_rate,
+                    degradation_rate=degradation_rate,
+                    annual_lost_revenue_yr1=annual_lost_revenue,
+                    retail_escalation_rate=retail_escalation_rate,
+                    gross_measure_cost=gross_measure_cost,
+                    utility_incentive=utility_incentive,
+                    utility_admin_cost=utility_admin_cost,
+                    utility_ongoing_om=utility_ongoing_om,
+                    customer_ongoing_om=customer_ongoing_om,
+                    dr_capacity_derate=dr_capacity_derate,
+                    capacity_escalation_rate=capacity_escalation_rate,
+                    capacity_escalation_adder=cap_adder_input,
+                    td_escalation_adder=td_adder_input,
+                    carbon_escalation_adder=carbon_adder_input,
+                    retail_escalation_adder=retail_adder_input,
+                    energy_escalation_adder=energy_adder_input,
+                    interpolated_carbon_emissions=interpolated_carbon,
+                    dist_weight_array=dist_weight_array,
+                    financial_method=selected_financial_method,
+                    valuation_basis=selected_valuation_basis,
+                    base_dollar_year=2023,
+                    target_dollar_year=int(start_year),
+                    inflation_rate=2.2,
+                    discount_rate_basis="nominal",
+                    discount_timing=selected_discount_timing,
+                    capacity_cost_schedule=capacity_cost_schedule,
+                )
+
+                grid_savings_disc = multi_res["grid_savings_discounted"]
+                grid_pv_multipliers = disc_factors
+                npv_grid_savings = multi_res["npv_grid_savings"]
+                npv_energy_savings = multi_res["npv_energy_savings"]
+                npv_capacity_savings = multi_res["npv_capacity_savings"]
+                npv_retail_lost_revenue = multi_res["npv_retail_lost_revenue"]
+                npv_customer_bill_savings = multi_res["npv_customer_bill_savings"]
+                npv_program_cost = multi_res["npv_program_cost"]
+                npv_utility_ongoing_om = multi_res.get("npv_utility_ongoing_om", 0.0)
+                npv_customer_ongoing_om = multi_res.get("npv_customer_ongoing_om", 0.0)
+                npv_total_program_cost = multi_res.get("npv_total_program_cost", npv_program_cost + npv_utility_ongoing_om)
+                discounted_utility_om = multi_res.get("discounted_utility_om", np.zeros(len(years)))
+                discounted_customer_om = multi_res.get("discounted_customer_om", np.zeros(len(years)))
+                npv_net_savings = multi_res["npv_net_savings"]
+
+                cost_tests = multi_res["cost_tests"]
+                cash_flow_table_df = multi_res["cash_flow_df"]
+                annual_cust_savings_stream = multi_res["annual_lost_revenue"]
+
+                if selected_financial_method == "financially_consistent":
+                    try:
+                        baseline_res = calculate_multi_year_avoided_costs_and_npv(
+                            asset_life=asset_life,
+                            start_year=int(start_year),
+                            interpolated_energy_prices=interpolated_energy,
+                            load_reduction=load_reduction,
+                            cwft_array=cwft_array,
+                            pcaf_array=results_df['PCAF_Weight'].to_numpy(),
+                            cap_value=cap_value,
+                            trans_value=trans_value,
+                            dist_value=dist_value,
+                            carbon_tax=carbon_tax,
+                            discount_rate=discount_rate,
+                            customer_discount_rate=customer_discount_rate,
+                            degradation_rate=degradation_rate,
+                            annual_lost_revenue_yr1=annual_lost_revenue,
+                            retail_escalation_rate=retail_escalation_rate,
+                            gross_measure_cost=gross_measure_cost,
+                            utility_incentive=utility_incentive,
+                            utility_admin_cost=utility_admin_cost,
+                            utility_ongoing_om=utility_ongoing_om,
+                            customer_ongoing_om=customer_ongoing_om,
+                            dr_capacity_derate=dr_capacity_derate,
+                            capacity_escalation_rate=capacity_escalation_rate,
+                            capacity_escalation_adder=cap_adder_input,
+                            td_escalation_adder=td_adder_input,
+                            carbon_escalation_adder=carbon_adder_input,
+                            retail_escalation_adder=retail_adder_input,
+                            energy_escalation_adder=energy_adder_input,
+                            interpolated_carbon_emissions=interpolated_carbon,
+                            dist_weight_array=dist_weight_array,
+                            financial_method="current",
+                            valuation_basis=selected_valuation_basis,
+                            base_dollar_year=2023,
+                            target_dollar_year=int(start_year),
+                            inflation_rate=2.2,
+                            discount_rate_basis="nominal",
+                            discount_timing=selected_discount_timing,
+                            capacity_cost_schedule=capacity_cost_schedule,
+                        )
+                        npv_bridge_df = build_reproducible_npv_bridge(
+                            baseline_npv_result=baseline_res,
+                            consistent_npv_result=multi_res,
+                            scenario_sensitivities={}
+                        )
+                    except Exception as bridge_err:
+                        npv_bridge_df = None
+            else:
+                grid_esc_factors = (1 + escalation_pct) ** (years - 1)
+                grid_pv_multipliers = (grid_esc_factors * deg_factors) * disc_factors
+                pv_grid_mult_sum = grid_pv_multipliers.sum()
+
+                npv_grid_savings = annual_grid_savings * pv_grid_mult_sum
+                npv_energy_savings = annual_energy_savings * pv_grid_mult_sum
+                npv_capacity_savings = (annual_gen_cap_savings + annual_trans_savings + annual_dist_savings + annual_emissions_savings) * pv_grid_mult_sum
+                npv_retail_lost_revenue = annual_lost_revenue * retail_pv_multipliers.sum()
+                npv_customer_bill_savings = annual_lost_revenue * customer_pv_multipliers.sum()
+                discounted_utility_om = utility_ongoing_om * disc_factors
+                discounted_customer_om = customer_ongoing_om * customer_disc_factors
+                npv_utility_ongoing_om = float(np.sum(discounted_utility_om))
+                npv_customer_ongoing_om = float(np.sum(discounted_customer_om))
+                npv_program_cost = utility_incentive + utility_admin_cost
+                npv_total_program_cost = npv_program_cost + npv_utility_ongoing_om
+                npv_net_savings = npv_grid_savings - npv_retail_lost_revenue - npv_total_program_cost
+
+                grid_savings_disc = annual_grid_savings * grid_pv_multipliers
+                annual_cust_savings_stream = (annual_lost_revenue * retail_esc_factors * deg_factors)
+                cost_tests = calculate_cost_effectiveness_tests(
+                    npv_grid_savings=npv_grid_savings,
+                    npv_lost_revenue=npv_retail_lost_revenue,
+                    npv_customer_bill_savings=npv_customer_bill_savings,
+                    gross_measure_cost=gross_measure_cost,
+                    utility_incentive=utility_incentive,
+                    utility_admin_cost=utility_admin_cost,
+                    annual_customer_savings_stream=annual_cust_savings_stream,
+                    pv_multipliers=customer_pv_multipliers,
+                    utility_ongoing_om=utility_ongoing_om,
+                    customer_ongoing_om=customer_ongoing_om,
+                    npv_utility_ongoing_om=npv_utility_ongoing_om,
+                    npv_customer_ongoing_om=npv_customer_ongoing_om,
+                    annual_customer_om_stream=np.full(len(years), customer_ongoing_om, dtype=float),
+                )
+
+            trc_ratio = cost_tests["trc_ratio"]
+            pct_ratio = cost_tests["pct_ratio"]
+            rim_ratio = cost_tests["rim_ratio"]
+            simple_payback = cost_tests["simple_payback"]
+            discounted_payback = cost_tests["discounted_payback"]
+            net_customer_cost = cost_tests["net_customer_cost"]
             
-            npv_grid_savings = annual_grid_savings * grid_pv_multipliers.sum()
-            npv_retail_lost_revenue = annual_lost_revenue * retail_pv_multipliers.sum()
-            
-            npv_net_savings = npv_grid_savings - npv_retail_lost_revenue
-            rim_ratio = npv_grid_savings / npv_retail_lost_revenue if npv_retail_lost_revenue > 0 else 0.0
-            
-            # 5. Peak Coincidence, EPC & ELCC Proxy Math
+            # Standalone Annual Capacity Savings / Costs Accounting
+            ann_cap_res = calculate_annual_capacity_savings(
+                load_reduction_kw=load_reduction,
+                cwft_array=cwft_array,
+                cap_value=cap_value,
+                dr_capacity_derate=dr_capacity_derate,
+                datetime_series=datetime_series,
+            )
+
+            # 5. Peak Coincidence, EPC & Capacity Credit Proxy Math
             epc_baseline = (baseline_load * cwft_array).sum()
             epc_proposed = (proposed_load * cwft_array).sum()
-            epc_reduction = (load_reduction * cwft_array).sum()
+            epc_reduction = (load_reduction * cwft_array).sum()  # technical/undiminished coincident reduction
+
+            # Seasonal decomposition: compute independent Winter and Summer coincident capacity reductions
+            dts_months = pd.to_datetime(datetime_series).dt.month.to_numpy()
+            is_w_mo = np.isin(dts_months, [12, 1, 2])
+            is_s_mo = np.isin(dts_months, [6, 7, 8, 9])
+            cwft_w_sum = cwft_array[is_w_mo].sum()
+            cwft_s_sum = cwft_array[is_s_mo].sum()
+            winter_coincident_kw = float(np.sum(load_reduction[is_w_mo] * (cwft_array[is_w_mo] / cwft_w_sum))) if cwft_w_sum > 0 else 0.0
+            summer_coincident_kw = float(np.sum(load_reduction[is_s_mo] * (cwft_array[is_s_mo] / cwft_s_sum))) if cwft_s_sum > 0 else 0.0
+            binding_seasonal_kw = winter_coincident_kw if winter_split_pct >= 50.0 else summer_coincident_kw
+
+            coincidence_baseline = epc_baseline / baseline_load.max() if baseline_load.max() > 0 else 0.0
+            coincidence_proposed = epc_proposed / proposed_load.max() if proposed_load.max() > 0 else 0.0
+
+            accredited_capacity_kw = epc_reduction * dr_capacity_derate
+            nameplate_reduction_kw = dr_capacity_kw if dr_mode else load_reduction.max()
+            if nameplate_reduction_kw > 1e-6:
+                elcc_reduction = accredited_capacity_kw / nameplate_reduction_kw
+                elcc_ratio_valid = True
+            else:
+                elcc_reduction = 0.0
+                elcc_ratio_valid = False
+
+            is_system_stress_selected = (selected_cwf_method in [SYSTEM_STRESS_CWF_LABEL, CAMBIUM_NET_DEMAND_CWF_LABEL, CAMBIUM_SEASONAL_NET_DEMAND_CWF_LABEL])
+            if is_system_stress_selected:
+                coincidence_ratio_label = "Proxy Coincidence Ratio (Not Accredited ELCC)"
+                coincidence_delta_str = (
+                    f"{elcc_reduction * 100:.1f}% Proxy Coincidence (Screening Only)"
+                    if elcc_ratio_valid
+                    else "N/A (No Positive Peak Reduction)"
+                )
+            else:
+                coincidence_ratio_label = "Capacity Accreditation (ELCC/UCAP-Style Proxy %)"
+                coincidence_delta_str = (
+                    f"{elcc_reduction * 100:.1f}% ELCC Accreditation"
+                    if elcc_ratio_valid
+                    else "N/A (No Positive Peak Reduction)"
+                )
+
+            # Weather-Based Comparator evaluated on the EXACT SAME realized baseline & proposed profiles
+            # (Isolates pure capacity-weighting valuation differences without altering energy, bills, emissions, or T&D)
+            comp_epc_reduction = float((load_reduction * weather_comparator_cwft).sum())
+            comp_accredited_kw = comp_epc_reduction * dr_capacity_derate
+            comp_annual_gen_cap_savings = float(comp_accredited_kw * cap_value)
+            comp_annual_grid_savings = (
+                comp_annual_gen_cap_savings
+                + annual_trans_savings
+                + annual_dist_savings
+                + annual_energy_savings
+                + annual_emissions_savings
+            )
+            comp_npv_grid_savings = float(comp_annual_grid_savings * grid_pv_multipliers.sum())
+            comp_npv_net_savings = comp_npv_grid_savings - npv_retail_lost_revenue - npv_total_program_cost
+            comp_cost_tests = calculate_cost_effectiveness_tests(
+                npv_grid_savings=comp_npv_grid_savings,
+                npv_lost_revenue=npv_retail_lost_revenue,
+                npv_customer_bill_savings=npv_customer_bill_savings,
+                gross_measure_cost=gross_measure_cost,
+                utility_incentive=utility_incentive,
+                utility_admin_cost=utility_admin_cost,
+                annual_customer_savings_stream=annual_cust_savings_stream,
+                pv_multipliers=customer_pv_multipliers,
+                utility_ongoing_om=utility_ongoing_om,
+                customer_ongoing_om=customer_ongoing_om,
+                npv_utility_ongoing_om=npv_utility_ongoing_om,
+                npv_customer_ongoing_om=npv_customer_ongoing_om,
+                annual_customer_om_stream=np.full(len(years), customer_ongoing_om, dtype=float),
+            )
+            comp_trc_ratio = comp_cost_tests["trc_ratio"]
+            comp_rim_ratio = comp_cost_tests["rim_ratio"]
+
+            # Optional DR Weather-Dispatched comparator (shows impact when DR dispatch itself follows weather CWF)
+            dr_weather_dispatched_summary = None
+            if dr_mode and is_system_stress_selected:
+                w_dr_red, w_dr_idx = dispatch_dr_program(
+                    datetime_series,
+                    weather_comparator_cwft,
+                    dr_hours_per_year,
+                    dr_season,
+                    dr_max_hours_per_day,
+                    dr_capacity_kw,
+                    baseline_load,
+                )
+                w_dr_mwh = w_dr_red / 1000.0
+                w_epc_red = float((w_dr_red * weather_comparator_cwft).sum())
+                w_acc_kw = w_epc_red * dr_capacity_derate
+                w_gen_cap_sav = float(w_acc_kw * cap_value)
+                w_ene_sav = float((w_dr_mwh * results_df["Cambium_Energy_MWh"].to_numpy()).sum())
+                w_trans_sav = float((w_dr_mwh * results_df["Trans_Value_MWh"].to_numpy()).sum())
+                w_dist_sav = float((w_dr_mwh * results_df["Dist_Value_MWh"].to_numpy()).sum())
+                w_emi_sav = float((w_dr_mwh * results_df["Emissions_Value_MWh"].to_numpy()).sum())
+                dr_weather_dispatched_summary = {
+                    "dispatched_hours": int(len(w_dr_idx)),
+                    "accredited_capacity_kw": w_acc_kw,
+                    "annual_gen_cap_savings": w_gen_cap_sav,
+                    "annual_energy_savings": w_ene_sav,
+                    "annual_td_savings": w_trans_sav + w_dist_sav,
+                    "annual_emissions_savings": w_emi_sav,
+                }
             
-            elcc_baseline = epc_baseline / baseline_load.max() if baseline_load.max() > 0 else 0.0
-            elcc_proposed = epc_proposed / proposed_load.max() if proposed_load.max() > 0 else 0.0
-            # User adjustment: elcc_reduction is relative to baseline_peak_load
-            elcc_reduction = epc_reduction / baseline_load.max() if baseline_load.max() > 0 else 0.0
-            
-            # Peak coincidence
+            # Peak-to-average coincidence ratios: average demand during the highest-stress
+            # hours, divided by the average demand across the full year. A ratio of 2.0
+            # means the load draws twice as much power during those hours as it does normally.
+            # For the Load reduction resource, a ratio isn't meaningful (the "load" being
+            # measured is itself a difference), so it's expressed instead as the % cut in
+            # demand during that window, relative to baseline demand in that same window.
             top_50_cwft_indices = np.argsort(-cwft_array)[:50]
             top_100_cwft_indices = np.argsort(-cwft_array)[:100]
             
             top_100_price_cutoff = results_df['Cambium_Energy_MWh'].nlargest(100).min()
             top_100_price_indices = np.where(results_df['Cambium_Energy_MWh'] >= top_100_price_cutoff)[0]
             
-            coinc_50_base = baseline_load[top_50_cwft_indices].sum() / baseline_load.sum()
-            coinc_50_prop = proposed_load[top_50_cwft_indices].sum() / proposed_load.sum()
-            coinc_50_reduct = load_reduction[top_50_cwft_indices].sum() / load_reduction.sum() if load_reduction.sum() > 0 else 0.0
+            avg_full_base = baseline_load.mean()
+            avg_full_prop = proposed_load.mean()
             
-            coinc_100_base = baseline_load[top_100_cwft_indices].sum() / baseline_load.sum()
-            coinc_100_reduct = load_reduction[top_100_cwft_indices].sum() / load_reduction.sum() if load_reduction.sum() > 0 else 0.0
+            def _peak_to_avg_ratio(load_arr, peak_indices, full_avg):
+                if full_avg <= 0:
+                    return 0.0
+                return load_arr[peak_indices].mean() / full_avg
             
-            coinc_price_base = baseline_load[top_100_price_indices].sum() / baseline_load.sum()
-            coinc_price_reduct = load_reduction[top_100_price_indices].sum() / load_reduction.sum() if load_reduction.sum() > 0 else 0.0
+            def _pct_reduction_in_window(base_arr, reduct_arr, peak_indices):
+                window_base_avg = base_arr[peak_indices].mean()
+                if window_base_avg <= 0:
+                    return 0.0
+                return reduct_arr[peak_indices].mean() / window_base_avg * 100.0
             
-            # Peak vs Off-peak Average demand (Top 100 CWFT hours)
-            peak_mask_100 = np.zeros(8760, dtype=bool)
-            peak_mask_100[top_100_cwft_indices] = True
+            ratio_50_base = _peak_to_avg_ratio(baseline_load, top_50_cwft_indices, avg_full_base)
+            ratio_50_prop = _peak_to_avg_ratio(proposed_load, top_50_cwft_indices, avg_full_prop)
+            pct_reduct_50 = _pct_reduction_in_window(baseline_load, load_reduction, top_50_cwft_indices)
             
-            avg_peak_base = baseline_load[peak_mask_100].mean()
-            avg_peak_prop = proposed_load[peak_mask_100].mean()
-            avg_peak_reduct = load_reduction[peak_mask_100].mean()
+            ratio_100_base = _peak_to_avg_ratio(baseline_load, top_100_cwft_indices, avg_full_base)
+            ratio_100_prop = _peak_to_avg_ratio(proposed_load, top_100_cwft_indices, avg_full_prop)
+            pct_reduct_100 = _pct_reduction_in_window(baseline_load, load_reduction, top_100_cwft_indices)
             
-            avg_offpeak_base = baseline_load[~peak_mask_100].mean()
-            avg_offpeak_prop = proposed_load[~peak_mask_100].mean()
-            avg_offpeak_reduct = load_reduction[~peak_mask_100].mean()
+            ratio_price_base = _peak_to_avg_ratio(baseline_load, top_100_price_indices, avg_full_base)
+            ratio_price_prop = _peak_to_avg_ratio(proposed_load, top_100_price_indices, avg_full_prop)
+            pct_reduct_price = _pct_reduction_in_window(baseline_load, load_reduction, top_100_price_indices)
             
-            ratio_base = avg_peak_base / avg_offpeak_base if avg_offpeak_base > 0 else 0.0
-            ratio_prop = avg_peak_prop / avg_offpeak_prop if avg_offpeak_prop > 0 else 0.0
-            ratio_reduct = avg_peak_reduct / avg_offpeak_reduct if avg_offpeak_reduct > 0 else 0.0
             
             # Statistical Temperature-Load Weather Sensitivity Correlation Check
             months_arr = datetime_series.dt.month.to_numpy()
@@ -1303,18 +2415,8 @@ else:
                 cool_corr = 0.0
                 
             max_corr = max(abs(heat_corr), abs(cool_corr))
-            if max_corr >= 0.60:
-                weather_sensitivity_status = "Responsive (Strong Temperature Correlation)"
-                weather_color = "#ECFDF5"  # light green
-                weather_text_color = "#065F46"
-            elif max_corr >= 0.35:
-                weather_sensitivity_status = "Moderate Sensitivity"
-                weather_color = "#FFFBEB"  # light yellow
-                weather_text_color = "#92400E"
-            else:
-                weather_sensitivity_status = "Unresponsive / Low Sensitivity"
-                weather_color = "#FEF2F2"  # light red
-                weather_text_color = "#991B1B"
+            ws_style = get_weather_sensitivity_style(max_corr)
+            weather_sensitivity_status = ws_style["label"]
                 
             weather_aligned = (meta_load_weather == meta_cambium_weather == meta_cwft_weather)
             alignment_status = f"{weather_sensitivity_status} | User Label: {'Aligned' if weather_aligned else 'Mixed'}"
@@ -1322,116 +2424,360 @@ else:
             # ==================================================================
             # TABS DISPLAY
             # ==================================================================
-            tab_summary, tab_calculator, tab_grid, tab_weather_diag, tab_scenarios, tab_top_hours, tab_guide, tab_weather_gen = st.tabs([
-                "📊 Overview Scorecard",
-                "🔌 Retail lost revenue & RIM",
-                "📅 Wholesale Grid avoided costs",
-                "🌡️ Weather & peak coincidence",
-                "⏳ Lifetime NPV & Scenario manager",
-                "🔍 Debugger & top hours",
-                "📖 EPW Calibration guide",
-                "🌩️ AMY Weather Generator"
+            tab_setup, tab_summary, tab_calculator, tab_charts, tab_scenarios, tab_diagnostics = st.tabs([
+                "Calibration Check",
+                "Overview Scorecard",
+                "Cost-Effectiveness Table",
+                "Charts",
+                "Scenario Manager",
+                "Diagnostics & Top Hours"
             ])
-            
+
             # ------------------------------------------------------------------
-            # TAB 1: EXECUTIVE SUMMARY
+            # TAB 1: CALIBRATION CHECK (does the weather actually line up?)
+            # ------------------------------------------------------------------
+            with tab_setup:
+                if weather_aligned:
+                    st.success(
+                        f"**Weather Year Alignment: PASS** \u2014 Load, Cambium grid, and CWFT data are all documented as **{meta_load_weather}**."
+                    )
+                else:
+                    st.error(
+                        f"**Weather Year Alignment: MISMATCH** \u2014 Load = **{meta_load_weather}**, Cambium Grid = **{meta_cambium_weather}**, "
+                        f"CWFT = **{meta_cwft_weather}**. Capacity coincidence values may be skewed. Align these in the sidebar's "
+                        "Building/Technology section."
+                    )
+
+                st.markdown(f"**Temperature Sensitivity Check:** {weather_sensitivity_status} (max $r$ = {max_corr:.2f})")
+                st.caption(f"Heating season correlation: {heat_corr:.2f}  |  Cooling season correlation: {cool_corr:.2f}")
+                st.caption("Confirms the load profile responds to temperature as expected \u2014 this is a sanity check, not a substitute for the year-alignment check above.")
+
+                with st.expander("Alignment rules & how to fix a mismatch"):
+                    st.markdown(
+                        """To conduct a valid Marginal Cost study for electric heat pumps, water heaters, or battery storage,
+the simulated hourly demand shapes must line up with the grid dataset chronologically.
+
+1. **Weather Year Sync:** Ensure your building simulator uses the same AMY (Actual Meteorological Year) as the Cambium grid data (e.g. 2012). Mismatched years displace winter cold snaps, skewing the capacity coincidence value.
+2. **Calendar Shift:** Verify both files start on the same day of the week so weekend occupied patterns align with Cambium grid weekday rate periods.
+3. **Standard Time:** Standardize on Local Standard Time (LST) year-round. Mismatched daylight savings transitions displace load spikes by 1 hour, incorrectly zeroing out capacity savings."""
+                    )
+
+                with st.expander("Need a different weather year? Generate an AMY EPW file"):
+                    render_weather_generator("results")
+
+            # ------------------------------------------------------------------
+            # TAB 2: EXECUTIVE SUMMARY
             # ------------------------------------------------------------------
             with tab_summary:
-                # Weather Sensitivity and Year Alignment Row
-                st.markdown(
-                    f"""<div style="background-color: {weather_color}; border: 1px solid {'#10B981' if max_corr >= 0.6 else '#F59E0B' if max_corr >= 0.35 else '#EF4444'}; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 0.95rem; color: {weather_text_color};">
-<b>Weather Sensitivity Check (NOT year alignment):</b> <b>{weather_sensitivity_status}</b> (Max $r = {max_corr:.2f}$)<br>
-• Heating Season Correlation: <b>{heat_corr:.2f}</b> | • Cooling Season Correlation: <b>{cool_corr:.2f}</b><br>
-• Documented Weather Years: Load = <b>{meta_load_weather}</b> | Cambium Grid = <b>{meta_cambium_weather}</b> | CWFT = <b>{meta_cwft_weather}</b> {'(Aligned)' if weather_aligned else '(Mixed)'}<br>
-<i>ℹ️ Note: This check confirms temperature-driven responsiveness of the load profile, NOT perfect chronological synchronization with Cambium weather. Users must still ensure matching weather years (e.g. 2012) are loaded for both.</i>
-</div>""",
-                    unsafe_allow_html=True
-                )
-                
-                # Main KPI row
-                col1, col2, col3, col4, col5 = st.columns(5)
-                with col1:
+                # Full weather sensitivity + year-alignment check lives in Calibration Check tab
+                if not weather_aligned:
+                    st.warning("Weather years are not aligned across Load/Cambium/CWFT — see the **Calibration Check** tab for details.")
+
+                # 1. Top Section: Lifetime Economic Balance Strip & Net Verdict Card
+                with st.container(border=True):
+                    col_bal_chart, col_bal_net = st.columns([3.3, 1.2])
+                    with col_bal_chart:
+                        col_bal_hdr, col_bal_pop = st.columns([3, 1.3])
+                        with col_bal_hdr:
+                            st.markdown("#### Lifetime Economic Balance (NPV Valuation)")
+                        with col_bal_pop:
+                            with st.popover("📈 Annual Values Table", width="stretch", help="Click to view year-by-year projected unit values over the asset life"):
+                                render_annual_trajectory_popover_content(
+                                    life=asset_life,
+                                    start_yr=start_year,
+                                    u_target=selected_serc_utility,
+                                    cap_val=cap_value,
+                                    trans_val=trans_value,
+                                    dist_val=dist_value,
+                                    carb_tax=carbon_tax,
+                                    cap_add=cap_adder_input,
+                                    td_add=td_adder_input,
+                                    carb_add=carbon_adder_input,
+                                    ret_add=retail_adder_input,
+                                    energy_add=energy_adder_input,
+                                    sc_name=f"Cap: {cap_esc_choice.split(' ')[0]} | Energy: {energy_esc_choice.split(' ')[0]}",
+                                    key_suffix="summary_tab",
+                                    currency_basis=("nominal" if selected_valuation_basis == "nominal" else "real"),
+                                )
+                        st.caption(
+                            "Compares total wholesale grid avoided costs against utility retail lost revenue and the "
+                            f"one-time program cost, over the {asset_life}-year horizon ({discount_rate}% discount rate)."
+                        )
+                        fig_balance = build_economic_balance_chart(
+                            npv_grid_savings=npv_grid_savings,
+                            npv_retail_lost_revenue=npv_retail_lost_revenue,
+                            npv_net_savings=npv_net_savings,
+                            npv_program_cost=npv_program_cost,
+                            npv_energy_savings=npv_energy_savings,
+                            npv_capacity_savings=npv_capacity_savings,
+                            npv_utility_ongoing_om=npv_utility_ongoing_om,
+                        )
+                        st.plotly_chart(fig_balance, width="stretch", config={"displayModeBar": False})
+                    with col_bal_net:
+                        st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
+                        st.markdown(
+                            financial_metric_card_html(
+                                label="Utility Net NPV",
+                                value=f"{'+' if npv_net_savings >= 0 else '-'}${abs(npv_net_savings):,.2f}",
+                                sublabel="↑ Net Utility Benefit" if npv_net_savings >= 0 else "↓ Net Utility Cross-Subsidy",
+                                is_positive=(npv_net_savings >= 0),
+                                help_text="Grid Avoided Costs minus Utility Lost Revenue minus upfront utility program costs (Rebate/Incentive + Admin) minus Utility Ongoing O&M. Negative values indicate retail bill savings plus program costs exceed grid cost deferrals, requiring cross-subsidization."
+                            ),
+                            unsafe_allow_html=True
+                        )
+                        if npv_net_savings < 0:
+                            st.caption("⚠️ **Cross-Subsidy Notice:** Bill savings outpace wholesale avoided costs under current retail rate design.")
+                        else:
+                            st.caption("✅ **Positive Grid Return:** Grid cost deferrals exceed utility lost revenue.")
+
+                st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+
+                # A ratio can come back NaN when its cost basis itself goes negative (e.g.
+                # RIM when the customer's bill increase is large enough that "lost revenue
+                # + program cost" nets negative) -- a degenerate case, not a real 0-1+ ratio.
+                # Show "N/A" with an explanatory sublabel instead of a misleading number.
+                def _ratio_card(label, ratio, sublabel, help_text=None):
+                    if np.isnan(ratio):
+                        st.markdown(
+                            ratio_card_html(label, "N/A", "Cost basis went negative — see Net NPV", False, help_text=help_text),
+                            unsafe_allow_html=True
+                        )
+                    else:
+                        st.markdown(
+                            ratio_card_html(label, f"{ratio:.3f}", sublabel, ratio >= 1.0, help_text=help_text),
+                            unsafe_allow_html=True
+                        )
+
+                # 2. Row of 4 Primary Headline Cards (No duplicates)
+                kpi_col1, kpi_col2, kpi_col3, kpi_col4 = st.columns(4)
+                with kpi_col1:
+                    _ratio_card(
+                        "Total Resource Cost (TRC)",
+                        trc_ratio,
+                        "NPV Grid / Total Resource Cost",
+                        help_text=(
+                            "<strong>Total Resource Cost (TRC) Test</strong><br>"
+                            "Measures overall cost-effectiveness from the combined perspective of the utility and customer.<br><br>"
+                            "<strong>Basis:</strong> NPV Grid Avoided Costs ÷ (Gross Installed Measure Cost + Utility Admin Cost + PV of Utility & Customer Ongoing O&M)<br><br>"
+                            "<strong>• Above 1.0 (Pass):</strong> Lifetime avoided grid benefits exceed total installed measure, program, and ongoing O&M costs, delivering net resource savings.<br><br>"
+                            "<strong>• Below 1.0 (Fail):</strong> Total costs exceed grid benefits (net resource loss)."
+                        )
+                    )
+                with kpi_col2:
+                    _ratio_card(
+                        "Rate Impact Measure (RIM)",
+                        rim_ratio,
+                        "NPV Grid / (Lost Rev + Program)",
+                        help_text=(
+                            "<strong>Rate Impact Measure (RIM) Test</strong><br>"
+                            "Evaluates whether this measure increases or decreases electric rates, measuring the impact on non-participating ratepayers.<br><br>"
+                            "<strong>Basis:</strong> NPV Grid Avoided Costs ÷ (NPV Lost Retail Revenue + Utility Program Costs + PV of Utility Ongoing O&M)<br><br>"
+                            "<strong>• Above 1.0 (Pass):</strong> Avoided grid savings exceed lost revenue, upfront program costs, and ongoing program O&M, putting <em>downward pressure</em> on electric rates (benefiting non-participating customers with no cross-subsidy).<br><br>"
+                            "<strong>• Below 1.0 (Cross-Subsidy):</strong> Avoided grid savings are less than lost revenue and program costs, putting <em>upward pressure</em> on electric rates (non-participating ratepayers cross-subsidize participants)."
+                        )
+                    )
+                with kpi_col3:
+                    sp_str = f"{simple_payback:.1f} yrs" if simple_payback != float('inf') else "N/A"
+                    dp_str = f"{discounted_payback:.1f} yrs" if discounted_payback != float('inf') else "N/A"
                     st.metric(
-                        label="Net Valuation NPV",
-                        value=f"${npv_net_savings:,.2f}",
-                        delta=f"Avoided - Lost Rev"
+                        label="Participant Payback",
+                        value=sp_str,
+                        delta=f"Discounted: {dp_str}",
+                        delta_color="off",
+                        help="Net Measure Cost divided by Year 1 Customer Net Savings (Bill Savings minus Customer Ongoing O&M)."
                     )
-                with col2:
-                    badge_style = "color: #15803d; font-weight: bold;" if rim_ratio >= 1.0 else "color: #b91c1c; font-weight: bold;"
-                    st.markdown(
-                        f"""<div data-testid="metric-container">
-<div data-testid="stMetricLabel">Ratepayer Impact Measure (RIM)</div>
-<div style="font-size: 1.8rem; font-weight: 700; {badge_style}">{rim_ratio:.3f}</div>
-<div style="font-size: 0.8rem; color: #64748B;">NPV Benefit / NPV Cost</div>
-</div>""",
-                        unsafe_allow_html=True
+                with kpi_col4:
+                    if is_system_stress_selected or "Dual-Peak" in selected_cwf_method:
+                        st.metric(
+                            label="Winter Peak Capacity",
+                            value=f"{winter_coincident_kw:,.2f} kW",
+                            delta=f"Summer: {summer_coincident_kw:,.2f} kW | Blended: {accredited_capacity_kw:,.2f} kW",
+                            delta_color="normal" if winter_coincident_kw >= summer_coincident_kw else "off",
+                            help=(
+                                "Peak physical demand reduction during winter freeze net-demand hours (Dec–Feb). "
+                                f"Delta shows summer cooling relief ({summer_coincident_kw:,.2f} kW) and "
+                                f"annual blended capacity ({accredited_capacity_kw:,.2f} kW) weighted at {winter_split_pct:.0f}% Winter / {100-winter_split_pct:.0f}% Summer."
+                            )
+                        )
+                    else:
+                        st.metric(
+                            label="Coincident Capacity",
+                            value=f"{accredited_capacity_kw:,.2f} kW",
+                            delta=coincidence_delta_str,
+                            delta_color="off",
+                            help=(
+                                "Coincident capacity reduction driving Generation Capacity avoided costs. "
+                                "When the public-data system-stress proxy is active, the displayed ratio is a "
+                                "screening proxy coincidence ratio relative to peak load reduction — not measured LOLP or accredited ELCC."
+                            )
+                        )
+
+                st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+
+                # 3. Progressive Disclosure: Collapsible Detailed SPM & Technical Audit Expander
+                with st.expander("▸ Detailed SPM Tests & Technical Engineering Audit", expanded=False):
+                    st.markdown("##### Secondary Standard Practice Manual (SPM) Tests & Peak Coincidence")
+                    audit_m1, audit_m2, audit_m3, audit_m4, audit_m5 = st.columns(5)
+                    audit_m1.metric(
+                        label="Participant Cost Test (PCT)",
+                        value="N/A" if np.isnan(pct_ratio) else f"{pct_ratio:.3f}",
+                        delta="Fail (cost basis negative)" if np.isnan(pct_ratio) else ("Pass" if pct_ratio >= 1.0 else "Fail"),
+                        delta_color="inverse" if np.isnan(pct_ratio) else ("normal" if pct_ratio >= 1.0 else "inverse"),
+                        help="(Bill Savings + Rebate) ÷ (Measure Cost + PV of Customer Ongoing O&M)"
                     )
-                with col3:
-                    st.metric(
-                        label="NPV Grid Avoided Costs",
-                        value=f"${npv_grid_savings:,.2f}"
+                    audit_m2.metric(
+                        label="Winter Peak Reduction",
+                        value=f"{winter_coincident_kw:,.2f} kW",
+                        delta=f"Summer: {summer_coincident_kw:,.2f} kW",
+                        delta_color="off",
+                        help="Coincident demand reduction during winter reliability hours (Dec–Feb) vs summer (Jun–Sep)."
                     )
-                with col4:
-                    st.metric(
-                        label="NPV Customer Bill Savings",
-                        value=f"${npv_retail_lost_revenue:,.2f}"
+                    audit_m3.metric(
+                        label="Peak Coincidence Factor",
+                        value=f"{coincidence_baseline * 100:.1f}% → {coincidence_proposed * 100:.1f}%",
+                        help="Baseline vs. Proposed load coincidence with system stress hours."
                     )
-                with col5:
-                    st.metric(
-                        label="EPC Reduction (kW)",
-                        value=f"{epc_reduction:.2f} kW",
-                        help="Effective Peak Contribution (EPC) reduction. Calculated as sum(Load Reduction * CWFT). This drives 100% of the Generation Capacity deferral savings value."
+                    audit_m4.metric(
+                        label="Max Peak Load Reduction",
+                        value=f"{load_reduction.max():,.2f} kW",
+                        help="Maximum single-hour reduction across the 8,760 hours."
                     )
-                    
-                st.markdown("### ⚡ Capacity Contribution Metrics")
-                c1, c2, c3 = st.columns(3)
-                c1.metric(
-                    label="EPC Reduction (kW)",
-                    value=f"{epc_reduction:,.2f} kW",
-                    help="Effective Peak Contribution (EPC) reduction. Calculated as sum(Load Reduction * CWFT). This drives 100% of the Generation Capacity deferral savings value."
-                )
-                c2.metric(
-                    label="Baseline ELCC Proxy",
-                    value=f"{elcc_baseline*100:.1f}%",
-                    help="Baseline Effective Load Carrying Capability proxy. Calculated as EPC Baseline / Peak Baseline."
-                )
-                c3.metric(
-                    label="Proposed ELCC Proxy",
-                    value=f"{elcc_proposed*100:.1f}%",
-                    help="Proposed Effective Load Carrying Capability proxy. Calculated as EPC Proposed / Peak Baseline."
-                )
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                
-                # Quick Details
-                col_info1, col_info2 = st.columns(2)
-                with col_info1:
-                    st.markdown("#### 🔋 Valuation Run Settings")
-                    st.markdown(
-                        f"""- **Customer Retail Tariff:** `{tariff_name_label}`
-- **NREL Wholesale Scenario:** `{selected_scenario}`
+                    ann_energy_kwh = float((load_reduction).sum())
+                    ann_energy_disp = f"{ann_energy_kwh:,.0f} kWh" if abs(ann_energy_kwh) >= 100 else f"{ann_energy_kwh:,.1f} kWh"
+                    audit_m5.metric(
+                        label="Annual Energy Reduction",
+                        value=ann_energy_disp,
+                        help="Total annual volumetric electricity savings (kWh)."
+                    )
+
+                    st.markdown("<hr style='margin: 12px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+
+                    col_info1, col_info2 = st.columns(2)
+                    with col_info1:
+                        st.markdown("###### Valuation Run Settings")
+                        st.markdown(
+                            f"""- **Customer Retail Tariff:** `{tariff_name_label}`
+- **NLR Wholesale Scenario:** `{selected_scenario}`
 - **Selected Weather Case:** `{weather_case}`
 - **Target Region:** `{', '.join(target_states)}`
 - **Demand Response Mode:** `{"Active" if dr_mode else "Inactive"}`
-- **Analysis Asset Horizon:** `{asset_life} years` (discount rate: {discount_rate}%)"""
+- **Analysis Asset Horizon:** `{asset_life} years` (utility WACC: {discount_rate}%, customer discount rate: {customer_discount_rate}%)"""
+                        )
+                    with col_info2:
+                        elcc_audit_str = f"{elcc_reduction * 100:.1f}%" if elcc_ratio_valid else "N/A (no positive peak reduction)"
+                        st.markdown("###### Capacity & Profile Breakdown")
+                        st.markdown(
+                            f"""- **Baseline Profile:** `{baseline_col}` (EPC: **{epc_baseline:.2f} kW**, Coincidence: **{coincidence_baseline * 100:.1f}%**)
+- **Proposed Profile:** `{"DR Optimised Schedule" if dr_mode else proposed_col}` (EPC: **{epc_proposed:.2f} kW**, Coincidence: **{coincidence_proposed * 100:.1f}%**)
+- **Technical EPC Reduction:** `**{epc_reduction:.2f} kW**` *(undiminished physical coincident cut)*
+- **Accredited / Valued Capacity:** `**{accredited_capacity_kw:.2f} kW**` *(drives Gen Capacity avoided costs)*
+- **{coincidence_ratio_label}:** `**{elcc_audit_str}**`
+- **Gross Measure Cost / Utility Incentive:** `\${gross_measure_cost:,.2f} / \${utility_incentive:,.2f}`
+- **Ongoing O&M (Utility / Customer):** `\${utility_ongoing_om:,.2f}/yr / \${customer_ongoing_om:,.2f}/yr`"""
+                        )
+
+                # 4. Capacity Method Summary & Cambium Net-Demand Diagnostics Expander
+                with st.expander(
+                    "▸ Capacity Valuation Breakdown & Cambium Net-Demand Diagnostics",
+                    expanded=is_system_stress_selected,
+                ):
+                    st.markdown("##### Capacity Valuation & SPM Cost-Effectiveness Summary")
+                    st.caption(
+                        "Summary of seasonal coincident capacity reduction, annual avoided grid costs, and standard California Standard Practice Manual (SPM) "
+                        "cost-effectiveness tests (TRC, RIM, Utility NPV) under the **Seasonal Split Net-Demand** framework."
                     )
-                with col_info2:
-                    st.markdown("#### 📉 Capacity & Value Reduction Summary")
-                    st.markdown(
-                        f"""- **Baseline Profile:** `{baseline_col}` (EPC: **{epc_baseline:.2f} kW**, ELCC: **{elcc_baseline * 100:.1f}%**)
-- **Proposed Profile:** `{"DR Optimised Schedule" if dr_mode else proposed_col}` (EPC: **{epc_proposed:.2f} kW**, ELCC: **{elcc_proposed * 100:.1f}%**)
-- **Peak Load Reduction:** `{load_reduction.max():,.2f} kW`
-- **EPC Reduction:** `**{epc_reduction:.2f} kW**` *(drives capacity avoided costs)*
-- **Load Reduction ELCC Proxy:** `**{elcc_reduction * 100:.1f}%**` *(EPC reduction / Baseline Peak)*
-- **Annual Load Reduction:** `{(load_reduction).sum() / 1000:,.2f} MWh`"""
-                    )
+                    if is_seasonal:
+                        summary_metrics = [
+                            f"Winter Peak Capacity Reduction ({winter_split_pct:.0f}% Risk Weight)",
+                            f"Summer Peak Capacity Reduction ({100.0 - winter_split_pct:.0f}% Risk Weight)",
+                            "Annual Blended Capacity Credit / EPC Reduction (kW)",
+                            "Valued Generation Capacity (kW)",
+                            "Annual Generation Capacity Avoided Cost ($/yr)",
+                            "Annual Wholesale Delivered Energy Savings ($/yr)",
+                            "Annual Transmission & Distribution Deferral ($/yr)",
+                            "Annual Emissions Avoided Cost ($/yr)",
+                            "Total Annual Grid Avoided Cost ($/yr)",
+                            "Annual Customer Bill Savings / Lost Revenue ($/yr)",
+                            "Utility Net NPV ($)",
+                            "Total Resource Cost (TRC) Ratio",
+                            "Rate Impact Measure (RIM) Ratio",
+                        ]
+                        summary_values = [
+                            f"{winter_coincident_kw:,.3f} kW",
+                            f"{summer_coincident_kw:,.3f} kW",
+                            f"{epc_reduction:,.3f} kW",
+                            f"{accredited_capacity_kw:,.3f} kW",
+                            f"${annual_gen_cap_savings:,.2f}",
+                            f"${annual_energy_savings:,.2f}",
+                            f"${(annual_trans_savings + annual_dist_savings):,.2f}",
+                            f"${annual_emissions_savings:,.2f}",
+                            f"${annual_grid_savings:,.2f}",
+                            f"${annual_lost_revenue:,.2f}",
+                            f"${npv_net_savings:,.2f}",
+                            "N/A" if np.isnan(trc_ratio) else f"{trc_ratio:.3f}",
+                            "N/A" if np.isnan(rim_ratio) else f"{rim_ratio:.3f}",
+                        ]
+                    else:
+                        summary_metrics = [
+                            "Capacity Credit / EPC Reduction (kW)",
+                            "Valued Generation Capacity (kW)",
+                            "Annual Generation Capacity Avoided Cost ($/yr)",
+                            "Annual Wholesale Delivered Energy Savings ($/yr)",
+                            "Annual Transmission & Distribution Deferral ($/yr)",
+                            "Annual Emissions Avoided Cost ($/yr)",
+                            "Total Annual Grid Avoided Cost ($/yr)",
+                            "Annual Customer Bill Savings / Lost Revenue ($/yr)",
+                            "Utility Net NPV ($)",
+                            "Total Resource Cost (TRC) Ratio",
+                            "Rate Impact Measure (RIM) Ratio",
+                        ]
+                        summary_values = [
+                            f"{epc_reduction:,.3f} kW",
+                            f"{accredited_capacity_kw:,.3f} kW",
+                            f"${annual_gen_cap_savings:,.2f}",
+                            f"${annual_energy_savings:,.2f}",
+                            f"${(annual_trans_savings + annual_dist_savings):,.2f}",
+                            f"${annual_emissions_savings:,.2f}",
+                            f"${annual_grid_savings:,.2f}",
+                            f"${annual_lost_revenue:,.2f}",
+                            f"${npv_net_savings:,.2f}",
+                            "N/A" if np.isnan(trc_ratio) else f"{trc_ratio:.3f}",
+                            "N/A" if np.isnan(rim_ratio) else f"{rim_ratio:.3f}",
+                        ]
+                    val_col = f"Seasonal Split Net-Demand ({winter_split_pct:.0f}% Winter / {100.0 - winter_split_pct:.0f}% Summer)" if is_seasonal else f"Value ({effective_cwf_method})"
+                    summary_df = pd.DataFrame({
+                        "Metric": summary_metrics,
+                        val_col: summary_values,
+                    })
+                    st.dataframe(summary_df, width="stretch", hide_index=True)
+
+                    if cambium_stress_eval is not None and cambium_stress_eval.get("is_qualified"):
+                        c_diag = cambium_stress_eval.get("diagnostics", {})
+                        bas = cambium_stress_eval.get('needed_bas', []) or cambium_stress_eval.get('needed_geas', [])
+                        st.markdown("---")
+                        st.markdown("##### Cambium Net-Demand Proxy Provenance & Diagnostics")
+                        st.caption(
+                            "Evaluated using Cambium regional net-demand exceedance "
+                            "on modeled year " + str(planning_year) + " under 2012 weather basis."
+                        )
+                        c_col1, c_col2, c_col3, c_col4 = st.columns(4)
+                        c_col1.metric("Requested Method", selected_cwf_method)
+                        c_col2.metric("Region Coverage", f"{len(bas)} Area(s) Active")
+                        c_col3.metric("Modeled Year / Weather", f"{planning_year} / 2012 Basis")
+                        c_col4.metric("Active Stress Hours", f"{c_diag.get('active_hours', 0)} hrs")
+
+                        c_sub1, c_sub2, c_sub3, c_sub4 = st.columns(4)
+                        c_sub1.metric("Max Single-Hour Weight", f"{c_diag.get('top_hour_weight', 0.0) * 100:.2f}%")
+                        c_sub2.metric("Effective Hours (1 / Σw²)", f"{c_diag.get('effective_hours', 0.0):.1f} hrs")
+                        c_sub3.metric("State Routing", f"{', '.join(target_states)}")
+                        c_sub4.metric("Constituent Regions", f"{', '.join(bas)}")
                     
             # ------------------------------------------------------------------
-            # TAB 2: RETAIL CALCULATOR & RIM
+            # TAB 3: COST-EFFECTIVENESS TABLE
             # ------------------------------------------------------------------
             with tab_calculator:
-                st.markdown("### 🔌 Two-Sided Cost Effectiveness Table")
-                st.markdown("Annual breakdown comparing retail bill reduction (cost to utility) against wholesale grid cost deferrals (benefit to utility).")
+                st.markdown("### Two-Sided Cost Effectiveness")
+                st.caption("Annual financial balance comparing wholesale utility avoided cost benefits against customer retail bill reductions (lost revenue).")
                 
                 # Compute energy vs demand split for lost revenue
                 if active_tariff_json is not None:
@@ -1439,6 +2785,8 @@ else:
                     energy_only_json = active_tariff_json.copy()
                     energy_only_json["demandratestructure"] = None
                     energy_only_json["demandratewindow"] = None
+                    energy_only_json["demandweekdayschedule"] = None
+                    energy_only_json["demandweekendschedule"] = None
                     
                     bill_base_e, _ = calculate_urdb_bill(baseline_load, datetime_series, energy_only_json)
                     bill_prop_e, _ = calculate_urdb_bill(proposed_load, datetime_series, energy_only_json)
@@ -1448,305 +2796,973 @@ else:
                 else:
                     retail_energy_savings = (load_reduction * custom_rate_kwh).sum()
                     retail_demand_savings = annual_lost_revenue - retail_energy_savings
-                
-                # Calculate PCAF peak hours demand reduction for T&D math trace
-                pcaf_mask = results_df['PCAF_Weight'].to_numpy() > 0
-                avg_reduct_pcaf = load_reduction[pcaf_mask].mean() if pcaf_mask.sum() > 0 else 0.0
 
-                # Compile side-by-side values table
-                data_table = {
-                    "Valuation Component": [
-                        "Wholesale Energy Savings",
-                        "Generation Capacity Savings",
-                        "Transmission Deferral Savings",
-                        "Distribution Deferral Savings",
-                        "Carbon Emissions Deferral",
-                        "Total Grid Avoided Cost benefits",
-                        "Retail Energy Bill reduction",
-                        "Retail Demand Charge reduction",
-                        "Total Customer bill savings (Lost Revenue)",
-                        "Net Present Value (NPV) - Grid Savings",
-                        "Net Present Value (NPV) - Lost Revenue",
-                        "Net Present Value (NPV) - Net Benefit",
-                        "Ratepayer Impact Measure (RIM) Ratio"
-                    ],
-                    "Annual Unit Rate": [
-                        "Hourly Cambium Price",
-                        f"${cap_value:,.2f}/kW-yr × {epc_reduction:.3f} kW EPC Reduction",
-                        f"${trans_value:,.2f}/kW-yr × {avg_reduct_pcaf:.3f} kW Peak Reduction",
-                        f"${dist_value:,.2f}/kW-yr × {avg_reduct_pcaf:.3f} kW Peak Reduction",
-                        f"${carbon_tax:,.2f} /metric ton",
-                        "Sum of Grid Components",
-                        "URDB TOU/Energy blocks",
-                        "URDB Peak Demand blocks",
-                        "Sum of Tariff Components",
-                        f"NPV over {asset_life} years @ {discount_rate}% WACC",
-                        f"NPV over {asset_life} years @ {discount_rate}% WACC",
-                        "Grid NPV - Lost Revenue NPV",
-                        "Grid NPV / Lost Revenue NPV"
-                    ],
-                    "Value ($/yr)": [
-                        annual_energy_savings,
-                        annual_gen_cap_savings,
-                        annual_trans_savings,
-                        annual_dist_savings,
-                        annual_emissions_savings,
-                        annual_grid_savings,
-                        retail_energy_savings,
-                        retail_demand_savings,
-                        annual_lost_revenue,
-                        npv_grid_savings,
-                        npv_retail_lost_revenue,
-                        npv_net_savings,
-                        rim_ratio
-                    ]
-                }
-                df_val = pd.DataFrame(data_table)
-                
-                # Format output values
-                def format_vals(val, name):
-                    if "Ratio" in name:
-                        return f"{val:.3f}"
-                    return f"${val:,.2f}"
-                df_val["Value ($/yr)"] = df_val.apply(lambda r: format_vals(r["Value ($/yr)"], r["Valuation Component"]), axis=1)
-                
-                st.dataframe(df_val, use_container_width=True, hide_index=True)
-                
-                # Overlay Chart for selected week
-                st.markdown("#### 🕒 Weekly Profile Load reduction & Grid costs")
-                st.markdown("Review how load reduction aligns with wholesale hourly avoided cost peaks.")
-                
-                week_options = {
-                    "Winter Peak Week (Jan 1-7)": (0, 168),
-                    "Summer Peak Week (Jul 15-21)": (4680, 4848),
-                    "Shoulder Week (Apr 10-16)": (2376, 2544)
-                }
-                selected_week = st.selectbox("Select Week Window", options=list(week_options.keys()), index=0)
-                start_h, end_h = week_options[selected_week]
-                
-                fig_calc_overlay = make_subplots(specs=[[{"secondary_y": True}]])
-                cost_slice = results_df.iloc[start_h:end_h]
-                dt_slice = datetime_series.iloc[start_h:end_h]
-                
-                fig_calc_overlay.add_trace(
-                    go.Scatter(
-                        x=dt_slice, y=cost_slice['Total_Avoided_Cost_MWh'],
-                        name="Grid Avoided Cost ($/MWh)",
-                        line=dict(color="#8B5CF6", width=2, dash='dash')
-                    ),
-                    secondary_y=True
-                )
-                fig_calc_overlay.add_trace(
-                    go.Scatter(
-                        x=dt_slice, y=baseline_load[start_h:end_h],
-                        name="Baseline Load (kW)", line=dict(color="#EF4444", width=1.5)
-                    ),
-                    secondary_y=False
-                )
-                fig_calc_overlay.add_trace(
-                    go.Scatter(
-                        x=dt_slice, y=proposed_load[start_h:end_h],
-                        name="Proposed Load (kW)", line=dict(color="#0D9488", width=1.5)
-                    ),
-                    secondary_y=False
-                )
-                fig_calc_overlay.add_trace(
-                    go.Scatter(
-                        x=dt_slice, y=load_reduction[start_h:end_h],
-                        name="Load reduction (kW)", line=dict(color="#F59E0B", width=2)
-                    ),
-                    secondary_y=False
-                )
-                
-                fig_calc_overlay.update_layout(
-                    template="plotly_white",
-                    height=400,
-                    margin=dict(l=40, r=40, t=20, b=40),
-                    hovermode="x unified",
-                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
-                )
-                fig_calc_overlay.update_yaxes(title_text="Customer Load / reduction (kW)", secondary_y=False)
-                fig_calc_overlay.update_yaxes(title_text="Avoided Cost ($/MWh)", secondary_y=True)
-                st.plotly_chart(fig_calc_overlay, use_container_width=True)
-                
-            # ------------------------------------------------------------------
-            # TAB 3: GRID AVOIDED COSTS
-            # ------------------------------------------------------------------
-            with tab_grid:
-                st.markdown("### 📅 Hourly wholesale avoided cost distribution")
-                st.markdown("Distribution of the wholesale energy, generation capacity (CWFT), transmission & distribution (PCAF), and emissions value.")
-                
-                fig_grid_full = go.Figure()
-                fig_grid_full.add_trace(go.Scatter(
-                    x=results_df['Datetime'],
-                    y=results_df['Total_Avoided_Cost_MWh'],
-                    mode='lines',
-                    name='Total avoided cost rate ($/MWh)',
-                    line=dict(color='#8B5CF6', width=1.2)
-                ))
-                fig_grid_full.update_layout(
-                    xaxis_title="Date",
-                    yaxis_title="Avoided Cost ($/MWh)",
-                    template="plotly_white",
-                    height=380,
-                    margin=dict(l=40, r=30, t=10, b=40)
-                )
-                st.plotly_chart(fig_grid_full, use_container_width=True)
-                
-                # Stacked components for peak weeks
-                col_st1, col_st2 = st.columns(2)
-                with col_st1:
-                    st.markdown("#### ❄️ Winter morning peak details (Jan 1-7)")
-                    winter_slice = results_df.iloc[0:168]
-                    fig_w_stack = go.Figure()
-                    
-                    grid_components = [
-                        ('Cambium_Energy_MWh', 'Wholesale Energy', '#F59E0B'),
-                        ('Gen_Capacity_Value_MWh', 'Generation Capacity (CWFT)', '#0D9488'),
-                        ('Trans_Value_MWh', 'Transmission Deferral (PCAF)', '#3B82F6'),
-                        ('Dist_Value_MWh', 'Distribution Deferral (PCAF)', '#EC4899'),
-                        ('Emissions_Value_MWh', 'Emissions Compliance', '#10B981')
-                    ]
-                    
-                    for col_n, label_n, col_color in grid_components:
-                        fig_w_stack.add_trace(go.Scatter(
-                            x=winter_slice['Datetime'], y=winter_slice[col_n],
-                            mode='lines', name=label_n, stackgroup='one',
-                            line=dict(color=col_color, width=0.5)
-                        ))
-                    fig_w_stack.update_layout(
-                        template="plotly_white", height=320,
-                        margin=dict(l=40, r=20, t=10, b=40),
-                        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+                annual_net_savings = annual_grid_savings - annual_lost_revenue - utility_ongoing_om
+
+                # 1. Headline Annual & Lifetime KPI Metric Cards
+                kpi1, kpi2, kpi3, kpi4 = st.columns(4)
+                with kpi1:
+                    st.markdown(
+                        financial_metric_card_html(
+                            label="Wholesale Grid Deferrals",
+                            value=f"${annual_grid_savings:,.2f}/yr",
+                            sublabel="5 Avoided Cost Streams",
+                            neutral=True,
+                            help_text="Total annual utility wholesale avoided costs across energy, generation capacity, transmission, distribution, and carbon deferrals."
+                        ),
+                        unsafe_allow_html=True
                     )
-                    st.plotly_chart(fig_w_stack, use_container_width=True)
-                    
-                with col_st2:
-                    st.markdown("#### ☀️ Summer afternoon peak details (Jul 15-21)")
-                    summer_slice = results_df.iloc[4680:4848]
-                    fig_s_stack = go.Figure()
-                    for col_n, label_n, col_color in grid_components:
-                        fig_s_stack.add_trace(go.Scatter(
-                            x=summer_slice['Datetime'], y=summer_slice[col_n],
-                            mode='lines', name=label_n, stackgroup='one',
-                            line=dict(color=col_color, width=0.5),
-                            showlegend=False
-                        ))
-                    fig_s_stack.update_layout(
-                        template="plotly_white", height=320,
-                        margin=dict(l=40, r=20, t=10, b=40)
+                with kpi2:
+                    st.markdown(
+                        financial_metric_card_html(
+                            label="Customer Bill Reductions",
+                            value=f"${annual_lost_revenue:,.2f}/yr",
+                            sublabel="Utility Lost Revenue",
+                            neutral=True,
+                            help_text="Total annual customer bill reduction under the selected retail tariff, representing lost retail revenue to the utility."
+                        ),
+                        unsafe_allow_html=True
                     )
-                    st.plotly_chart(fig_s_stack, use_container_width=True)
+                with kpi3:
+                    st.markdown(
+                        financial_metric_card_html(
+                            label="Annual Operating Margin",
+                            value=f"{'+' if annual_net_savings >= 0 else '-'}${abs(annual_net_savings):,.2f}/yr",
+                            sublabel="↑ Positive Utility Return" if annual_net_savings >= 0 else "↓ Net Utility Cross-Subsidy",
+                            is_positive=(annual_net_savings >= 0),
+                            help_text="Annual Wholesale Grid Avoided Costs minus Annual Retail Bill Reductions minus Utility Ongoing O&M ($/yr). This does NOT include the one-time upfront utility Rebate/Incentive or Admin & Marketing cost from the sidebar — those are one-time, not annual, so they don't belong in an annual figure. See the Lifetime Cash Flow tab's Utility perspective for the version that nets those in."
+                        ),
+                        unsafe_allow_html=True
+                    )
+                with kpi4:
+                    st.markdown(
+                        financial_metric_card_html(
+                            label="Lifetime Utility Net NPV",
+                            value=f"{'+' if npv_net_savings >= 0 else '-'}${abs(npv_net_savings):,.2f}",
+                            sublabel=f"{'↑' if npv_net_savings >= 0 else '↓'} {asset_life} yrs @ {discount_rate}% WACC",
+                            is_positive=(npv_net_savings >= 0),
+                            help_text="Discounted net present value of wholesale grid cost deferrals minus customer bill reductions, minus utility upfront program costs (Rebate/Incentive + Admin) and ongoing utility program O&M, over the asset lifetime. For the year-by-year cash flow behind this number, see the Lifetime Cash Flow tab's Utility perspective."
+                        ),
+                        unsafe_allow_html=True
+                    )
+
+                st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+
+                # 2. Visual Two-Sided Comparison: Plotly Stacked Bar Chart & Component Breakdown Panel
+                col_chart, col_breakdown = st.columns([3, 2])
+                with col_chart:
+                    fig_two_sided = build_two_sided_cost_effectiveness_chart(
+                        annual_energy_savings=annual_energy_savings,
+                        annual_gen_cap_savings=annual_gen_cap_savings,
+                        annual_trans_savings=annual_trans_savings,
+                        annual_dist_savings=annual_dist_savings,
+                        annual_emissions_savings=annual_emissions_savings,
+                        retail_energy_savings=retail_energy_savings,
+                        retail_demand_savings=retail_demand_savings,
+                        annual_net_savings=annual_net_savings
+                    )
+                    st.plotly_chart(fig_two_sided, width="stretch", config={"displayModeBar": False})
+
+                with col_breakdown:
+                    pct_cap = (annual_gen_cap_savings / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+                    pct_ene = (annual_energy_savings / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+                    pct_dis = (annual_dist_savings / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+                    pct_emi = (annual_emissions_savings / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+                    pct_tra = (annual_trans_savings / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+
+                    pct_retail_e = (retail_energy_savings / annual_lost_revenue * 100) if annual_lost_revenue > 0 else 0
+                    pct_retail_d = (retail_demand_savings / annual_lost_revenue * 100) if annual_lost_revenue > 0 else 0
+                    recovery_rate = (annual_lost_revenue / annual_grid_savings * 100) if annual_grid_savings > 0 else 0
+
+                    st.markdown(
+                        f"""
+<div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+    <div style="font-weight: 600; font-size: 13px; color: #0F172A; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Wholesale Grid Deferrals (${annual_grid_savings:,.2f}/yr)</div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#0D9488;margin-right:6px;"></span>Gen Capacity</span>
+        <b>${annual_gen_cap_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_cap:.1f}%)</span></b>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#F59E0B;margin-right:6px;"></span>Wholesale Energy</span>
+        <b>${annual_energy_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_ene:.1f}%)</span></b>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#EC4899;margin-right:6px;"></span>Distribution Deferral</span>
+        <b>${annual_dist_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_dis:.1f}%)</span></b>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10B981;margin-right:6px;"></span>Carbon Emissions</span>
+        <b>${annual_emissions_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_emi:.1f}%)</span></b>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#3B82F6;margin-right:6px;"></span>Transmission Deferral</span>
+        <b>${annual_trans_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_tra:.1f}%)</span></b>
+    </div>
+</div>
+
+<div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px;">
+    <div style="font-weight: 600; font-size: 13px; color: #0F172A; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Customer Bill Reductions (${annual_lost_revenue:,.2f}/yr)</div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#F43F5E;margin-right:6px;"></span>Volumetric Energy</span>
+        <b>${retail_energy_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_retail_e:.1f}%)</span></b>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; color: #334155;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#BE123C;margin-right:6px;"></span>Demand Charges</span>
+        <b>${retail_demand_savings:,.2f} <span style="color:#64748B;font-weight:normal;">({pct_retail_d:.1f}%)</span></b>
+    </div>
+    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #CBD5E1; font-size: 12px; color: #475569;">
+        Customer Bill Capture Rate: <b>{recovery_rate:.1f}%</b> of wholesale grid deferrals
+    </div>
+</div>
+""",
+                        unsafe_allow_html=True
+                    )
+
+                st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+
+                # 3. Preserved Detailed Data Table in Collapsible Expander
+                with st.expander("▸ Full Two-Sided Cost-Effectiveness Data Table", expanded=False):
+                    st.caption("Complete breakdown of individual value streams, engineering unit rates, lost revenue components, and discounted lifetime metrics.")
                     
+                    # Calculate PCAF peak hours demand reduction for T&D math trace
+                    pcaf_mask = results_df['PCAF_Weight'].to_numpy() > 0
+                    avg_reduct_pcaf = load_reduction[pcaf_mask].mean() if pcaf_mask.sum() > 0 else 0.0
+
+                    feeder_mask = dist_weight_array > 0
+                    avg_reduct_dist = load_reduction[feeder_mask].mean() if feeder_mask.sum() > 0 else avg_reduct_pcaf
+
+                    # Compile side-by-side values table
+                    data_table = {
+                        "Valuation Component": [
+                            "Wholesale Energy Savings",
+                            "Generation Capacity Savings",
+                            "Transmission Deferral Savings",
+                            "Distribution Deferral Savings",
+                            "Carbon Emissions Deferral",
+                            "Total Grid Avoided Cost benefits",
+                            "Retail Energy Bill reduction",
+                            "Retail Demand Charge reduction",
+                            "Total Customer bill savings (Lost Revenue)",
+                            "Net Present Value (NPV) - Grid Savings",
+                            "Net Present Value (NPV) - Lost Revenue",
+                            "Net Present Value (NPV) - Net Benefit",
+                            "Rate Impact Measure (RIM) Ratio"
+                        ],
+                        "Annual Unit Rate": [
+                            "Hourly Cambium Price",
+                            f"${cap_value:,.2f}/kW-yr × {accredited_capacity_kw:.3f} kW Accredited Capacity",
+                            f"${trans_value:,.2f}/kW-yr × {avg_reduct_pcaf:.3f} kW Peak Reduction",
+                            f"${dist_value:,.2f}/kW-yr × {avg_reduct_dist:.3f} kW Feeder Peak Reduction",
+                            f"${carbon_tax:,.2f} /metric ton",
+                            "Sum of Grid Components",
+                            "URDB TOU/Energy blocks",
+                            "URDB Peak Demand blocks",
+                            "Sum of Tariff Components",
+                            f"NPV over {asset_life} years @ {discount_rate}% WACC",
+                            f"NPV over {asset_life} years @ {discount_rate}% WACC",
+                            "Grid NPV - Lost Revenue NPV - Program Cost (Incentive + Admin + Ongoing O&M)",
+                            "Grid NPV / Lost Revenue NPV"
+                        ],
+                        "Value ($/yr)": [
+                            annual_energy_savings,
+                            annual_gen_cap_savings,
+                            annual_trans_savings,
+                            annual_dist_savings,
+                            annual_emissions_savings,
+                            annual_grid_savings,
+                            retail_energy_savings,
+                            retail_demand_savings,
+                            annual_lost_revenue,
+                            npv_grid_savings,
+                            npv_retail_lost_revenue,
+                            npv_net_savings,
+                            rim_ratio
+                        ]
+                    }
+                    df_val = pd.DataFrame(data_table)
+                    
+                    # Format output values
+                    def format_vals(val, name):
+                        if "Ratio" in name:
+                            return "N/A (cost basis negative)" if np.isnan(val) else f"{val:.3f}"
+                        return f"${val:,.2f}"
+                    df_val["Value ($/yr)"] = df_val.apply(lambda r: format_vals(r["Value ($/yr)"], r["Valuation Component"]), axis=1)
+                    
+                    st.dataframe(df_val, width="stretch", hide_index=True)
+                
             # ------------------------------------------------------------------
-            # TAB 4: WEATHER & PEAK COINCIDENCE DIAGNOSTICS
+            # TAB 4: CHARTS (ordered simplest/most relatable → most technical)
             # ------------------------------------------------------------------
-            with tab_weather_diag:
-                st.markdown("### 🌡️ Temperature & grid coincidence diagnostics")
-                
-                # Extreme temperature statistics
-                temp_vals = results_df['Temperature_F'].to_numpy()
-                min_t = temp_vals.min()
-                max_t = temp_vals.max()
-                hrs_15 = (temp_vals < 15.0).sum()
-                hrs_95 = (temp_vals > 95.0).sum()
-                hrs_100 = (temp_vals > 100.0).sum()
-                
-                # CWFT during coldest and hottest hours
-                coldest_20_idx = np.argsort(temp_vals)[:20]
-                hottest_20_idx = np.argsort(-temp_vals)[:20]
-                avg_cwft_coldest = cwft_array[coldest_20_idx].mean()
-                avg_cwft_hottest = cwft_array[hottest_20_idx].mean()
-                
-                st.markdown("#### 🌨️ Temperature distribution check")
-                col_diag1, col_diag2, col_diag3, col_diag4, col_diag5 = st.columns(5)
-                with col_diag1:
-                    st.metric("Minimum temp", f"{min_t:.1f} °F")
-                with col_diag2:
-                    st.metric("Maximum temp", f"{max_t:.1f} °F")
-                with col_diag3:
-                    st.metric("Hours < 15°F", f"{hrs_15} hrs")
-                with col_diag4:
-                    st.metric("Hours > 95°F", f"{hrs_95} hrs")
-                with col_diag5:
-                    st.metric("Hours > 100°F", f"{hrs_100} hrs")
-                    
-                col_coinc1, col_coinc2 = st.columns(2)
-                with col_coinc1:
-                    st.metric("Avg CWFT during coldest 20 hours", f"{avg_cwft_coldest:.6f}")
-                with col_coinc2:
-                    st.metric("Avg CWFT during hottest 20 hours", f"{avg_cwft_hottest:.6f}")
-                    
-                st.markdown("<hr>", unsafe_allow_html=True)
-                st.markdown("#### ⚡ Peak coincidence metrics")
-                st.markdown("Displays the share (%) of annual electricity energy consumption that occurs during critical high-stress grid hours.")
-                
-                coinc_table = {
-                    "Coincidence Metric": [
-                        "Energy share in top 50 CWFT hours (%)",
-                        "Energy share in top 100 CWFT hours (%)",
-                        "Energy share in highest 100 price hours (%)",
-                        "Effective Peak Contribution (EPC) (kW)",
-                        "Effective load carrying capability proxy (%)"
-                    ],
-                    "Baseline load": [
-                        f"{coinc_50_base * 100:.2f}%",
-                        f"{coinc_100_base * 100:.2f}%",
-                        f"{coinc_price_base * 100:.2f}%",
-                        f"{epc_baseline:.2f} kW",
-                        f"{elcc_baseline * 100:.1f}%"
-                    ],
-                    "Proposed load": [
-                        f"{coinc_50_prop * 100:.2f}%",
-                        f"{proposed_load[top_100_cwft_indices].sum() / proposed_load.sum() * 100:.2f}%",
-                        f"{proposed_load[top_100_price_indices].sum() / proposed_load.sum() * 100:.2f}%",
-                        f"{epc_proposed:.2f} kW",
-                        f"{elcc_proposed * 100:.1f}%"
-                    ],
-                    "Load reduction": [
-                        f"{coinc_50_reduct * 100:.2f}%" if load_reduction.sum() > 0 else "0.00%",
-                        f"{coinc_100_reduct * 100:.2f}%" if load_reduction.sum() > 0 else "0.00%",
-                        f"{coinc_price_reduct * 100:.2f}%" if load_reduction.sum() > 0 else "0.00%",
-                        f"{epc_reduction:.2f} kW",
-                        f"{elcc_reduction * 100:.1f}%" if load_reduction.max() > 0 else "0.00%"
-                    ]
-                }
-                st.dataframe(pd.DataFrame(coinc_table), use_container_width=True, hide_index=True)
-                st.info("💡 **ELCC & EPC Note:** EPC is the weighted average load during peak risk hours: `sum(Load * CWFT)`. The ELCC proxy represents the percentage of peak demand that contributes to capacity: `EPC / Peak Load` (or `EPC / Baseline Peak` for the load reduction resource).")
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.markdown("#### 📊 Peak vs. Off-Peak Demand Diagnostics (Top 100 CWFT Hours)")
-                st.markdown("Quantifies electricity demand behavior during the Top 100 reliability constraint hours vs. the rest of the year.")
-                
-                demand_diag_table = {
-                    "Demand Metric": [
-                        "Average Demand during Top 100 CWFT Peaks (kW)",
-                        "Average Demand during Off-Peak Hours (kW)",
-                        "Peak-to-Off-Peak Demand Ratio"
-                    ],
-                    "Baseline load": [
-                        f"{avg_peak_base:.3f} kW",
-                        f"{avg_offpeak_base:.3f} kW",
-                        f"{ratio_base:.3f}"
-                    ],
-                    "Proposed load": [
-                        f"{avg_peak_prop:.3f} kW",
-                        f"{avg_offpeak_prop:.3f} kW",
-                        f"{ratio_prop:.3f}"
-                    ],
-                    "Load reduction": [
-                        f"{avg_peak_reduct:.3f} kW",
-                        f"{avg_offpeak_reduct:.3f} kW",
-                        f"{ratio_reduct:.3f}"
-                    ]
-                }
-                st.dataframe(pd.DataFrame(demand_diag_table), use_container_width=True, hide_index=True)
+            with tab_charts:
+                st.markdown("### Charts")
+                st.caption("All grid, cost, and building-load visualizations for this run, one chart (or closely related pair) per sub-tab, ordered from the building level up to the full financial picture.")
+
+                def _chart_explainer(text, title="What this shows"):
+                    with st.container(border=True):
+                        st.markdown(f"**{title}**")
+                        st.markdown(text)
+
+                def _cwf_methodology_caveat():
+                    """TODO(2026-09-23): revisit once the CWF/feeder methodology has been
+                    validated further — see docs/roadmap.md DD-2."""
+                    st.markdown(
+                        "*Generation Capacity and Distribution Deferral values on this page "
+                        "come from the sidebar's CWF Allocation Methodology (default: Cambium "
+                        "Price-Exceedance LOLP Proxy, alpha=4) and Feeder Peaking Type (default: "
+                        "System Coincident / Wholesale Price PCAF) — simplified proxies for system stress, not a "
+                        "full probabilistic LOLP study.*"
+                    )
+
+                # --- Shared week selector (used by the "Building Load vs. Temperature" and
+                # "Weekly Grid Economics" sub-tabs below; has no effect on the others) ---
+                # Computed from this run's actual data rather than fixed calendar dates, since
+                # the real peak/shoulder week shifts by state, scenario, and CWF methodology
+                # (e.g. a state's true peak-price hour can fall outside a fixed "Jul 15-21" guess).
+                def _week_label(prefix, start, end):
+                    d0 = pd.to_datetime(results_df['Datetime'].iloc[start])
+                    d1 = pd.to_datetime(results_df['Datetime'].iloc[end - 1])
+                    date_range = (f"{d0.strftime('%b')} {d0.day}-{d1.day}" if d0.month == d1.month
+                                  else f"{d0.strftime('%b')} {d0.day} - {d1.strftime('%b')} {d1.day}")
+                    return f"{prefix} ({date_range})"
+
+                stress_signal = results_df['Total_Avoided_Cost_MWh'].to_numpy()
+                winter_window = find_peak_week(results_df['Datetime'], stress_signal, month_filter=[12, 1, 2], mode="max")
+                summer_window = find_peak_week(results_df['Datetime'], stress_signal, month_filter=[6, 7, 8, 9], mode="max")
+                shoulder_window = find_peak_week(results_df['Datetime'], stress_signal, month_filter=[3, 4, 5, 10, 11], mode="min")
+
+                week_windows = {}
+                if winter_window:
+                    week_windows[_week_label("Winter Peak Week", *winter_window)] = winter_window
+                if summer_window:
+                    week_windows[_week_label("Summer Peak Week", *summer_window)] = summer_window
+                if shoulder_window:
+                    week_windows[_week_label("Shoulder Week", *shoulder_window)] = shoulder_window
+                if not week_windows:
+                    week_windows = WEEK_WINDOWS  # fallback: static defaults if none could be computed
+
+                selected_week = st.selectbox("Select Analysis Week Window", options=list(week_windows.keys()), index=0)
+                st.caption("Applies to the **Building Load vs. Temperature** and **Weekly Grid Economics** sub-tabs below. Weeks are computed from this run's actual grid data (the highest/lowest avoided-cost week within each season), not fixed calendar dates.")
+                base_start_h, base_end_h = week_windows[selected_week]
+
+                def _resolve_view_span(key_suffix):
+                    """Renders its own 'View span' (Selected Week / Full Month) radio,
+                    scoped to whichever tab calls it — this only affects the Building Load
+                    vs. Temperature and Weekly Grid Economics tabs, so it's rendered inside
+                    each of those tabs individually rather than once globally above all 7,
+                    where it would misleadingly look like it applies to every tab."""
+                    view_span = st.radio(
+                        "View span",
+                        options=["Selected Week", "Full Month"],
+                        horizontal=True,
+                        key=f"view_span_{key_suffix}",
+                        help="Show just the selected week above, or expand to the entire calendar month it falls in."
+                    )
+                    if view_span == "Full Month":
+                        week_start_ts = pd.to_datetime(results_df['Datetime'].iloc[base_start_h])
+                        month_start = week_start_ts.replace(day=1, hour=0, minute=0, second=0)
+                        month_end = month_start + pd.DateOffset(months=1)
+                        dt_all = pd.to_datetime(results_df['Datetime'])
+                        month_indices = np.where((dt_all >= month_start) & (dt_all < month_end))[0]
+                        start_h, end_h = int(month_indices[0]), int(month_indices[-1]) + 1
+                        label = week_start_ts.strftime('%B %Y')
+                    else:
+                        start_h, end_h = base_start_h, base_end_h
+                        label = _week_label("", start_h, end_h).strip(" ()")
+                    return start_h, end_h, label
+
+                (chart_tab_load, chart_tab_econ, chart_tab_annual, chart_tab_seasonal,
+                 chart_tab_peaker, chart_tab_cwf, chart_tab_lifetime, chart_tab_duration,
+                 chart_tab_cumulative) = st.tabs([
+                    "Building Load vs. Temperature",
+                    "Weekly Grid Economics",
+                    "Annual Wholesale Cost",
+                    "Winter and Summer Peak Comparison",
+                    "Peaker Carrying Cost",
+                    "Capacity Risk & Feeder Stress",
+                    "Lifetime Cash Flow",
+                    "Cost Duration Curve",
+                    "Cumulative Annual Cost",
+                ])
+
+                # --- Sub-tab 1: Customer & Building Load (simplest, most relatable) ---
+                with chart_tab_load:
+                    start_h, end_h, current_range_label = _resolve_view_span("load")
+                    dt_slice = datetime_series.iloc[start_h:end_h]
+                    baseline_slice = baseline_load[start_h:end_h]
+                    proposed_slice = proposed_load[start_h:end_h]
+                    temp_slice = results_df['Temperature_F'].iloc[start_h:end_h].to_numpy()
+
+                    st.markdown(f"#### Customer & Building Load — Weekly Demand vs. Outdoor Temperature ({current_range_label})")
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        fig_load_temp = build_weekly_load_and_temp_chart(
+                            dt_slice, baseline_slice, proposed_slice, temp_slice
+                        )
+                        st.plotly_chart(fig_load_temp, width="stretch")
+                    with col_text:
+                        _chart_explainer(
+                            "This chart shows the hourly demand of the Baseline and Proposed "
+                            "cases (top) alongside outdoor temperature (bottom), lined up "
+                            "hour-by-hour. If the load data you uploaded is whole-premise "
+                            "power, that's what's shown; if you uploaded device-level power "
+                            "instead, that's shown in its place. Use the **Select Analysis "
+                            "Week Window** menu above to switch between Winter, Summer, and "
+                            "Shoulder season weeks."
+                        )
+
+                # --- Sub-tab 2: Weekly Grid Economics (one layer deeper — dollars, still weekly) ---
+                with chart_tab_econ:
+                    start_h, end_h, current_range_label = _resolve_view_span("econ")
+                    reduction_slice = load_reduction[start_h:end_h]
+
+                    st.markdown(f"#### Weekly Grid Avoided Cost Economics ({current_range_label})")
+
+                    econ_view_mode = st.radio(
+                        "Grid Economics View Mode",
+                        options=["Stacked Components", "Individual Component Lines", "Total Marginal Cost ($/MWh)"],
+                        horizontal=True,
+                        help="Switch between stacked component areas, individual cost lines, or total marginal avoided cost."
+                    )
+
+                    slice_df = results_df.iloc[start_h:end_h].copy()
+                    slice_df['Load_Reduction_kW'] = reduction_slice
+                    slice_df['Hourly_Savings_hr'] = (reduction_slice / 1000.0) * slice_df['Total_Avoided_Cost_MWh']
+                    slice_df['Customer_Cost_Baseline_hr'] = baseline_cost_hr[start_h:end_h]
+                    slice_df['Customer_Cost_Proposed_hr'] = proposed_cost_hr[start_h:end_h]
+                    slice_df['Retail_Rate_kWh'] = hourly_retail_rate[start_h:end_h]
+
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        fig_grid_econ = build_weekly_grid_economics_chart(slice_df, mode=econ_view_mode)
+                        st.plotly_chart(fig_grid_econ, width="stretch")
+
+                        total_week_savings = slice_df['Hourly_Savings_hr'].sum()
+                        total_week_customer_savings = (slice_df['Customer_Cost_Baseline_hr'] - slice_df['Customer_Cost_Proposed_hr']).sum()
+                        col_g1, col_g2 = st.columns(2)
+                        col_g1.caption(f"Total Grid Avoided Cost Value Created for `{current_range_label}`: **${total_week_savings:,.2f}**")
+                        col_g2.caption(f"Total Customer Retail Bill Savings for `{current_range_label}`: **${total_week_customer_savings:,.2f}**")
+                    with col_text:
+                        _chart_explainer(
+                            "This breaks the same week into four layers, from the grid's "
+                            "perspective to the homeowner's:\n\n"
+                            "- **Grid Avoided Cost ($/MWh)** — what it costs the grid per "
+                            "unit of energy, hour by hour. This is the same no matter which "
+                            "technology you pick — it depends on season, weather, and grid "
+                            "data only, not the technology being examined.\n"
+                            "- **Load Change (kW)** — how much less (green) or more (red) "
+                            "power the Proposed case uses vs. Baseline that hour.\n"
+                            "- **Grid Value Created vs. Lost Retail Revenue ($/hr)** — two "
+                            "things shown side by side, not netted together: Grid Value "
+                            "Created (green/red) is Grid Avoided Cost × Load Change, the "
+                            "dollars the technology is worth to the grid that hour; Lost "
+                            "Retail Revenue (green/pink) is what the utility collects less "
+                            "of in retail sales that same hour. A technology can create real "
+                            "grid value while still costing the utility retail revenue — "
+                            "seeing both bars together shows whether they're pulling the "
+                            "same direction or fighting each other hour by hour.\n"
+                            "- **Customer Retail Cost ($/hr)** — the customer's cost, "
+                            "Baseline vs. Proposed, plus the retail rate itself (dotted "
+                            "line)."
+                        )
+                        _cwf_methodology_caveat()
+
+                # --- Sub-tab 3: Utility Cost Tests (deeper — full year, component decomposition) ---
+                with chart_tab_annual:
+                    st.markdown("#### Annual Wholesale Cost")
+
+                    annual_view_mode = st.radio(
+                        "Annual View Mode",
+                        options=["Hourly Line (Full Year)", "Monthly Box & Whisker"],
+                        horizontal=True,
+                        help="The hourly line is dominated by a handful of extreme-price hours (cold snaps, heat waves). Switch to the box plot to see each month's typical range instead."
+                    )
+
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        fig_grid_full = build_annual_avoided_cost_chart(results_df, mode=annual_view_mode)
+                        st.plotly_chart(fig_grid_full, width="stretch")
+                    with col_text:
+                        _chart_explainer(
+                            "This shows the same $/MWh wholesale avoided-cost value as the "
+                            "top panel of Weekly Grid Economics, but stretched across the "
+                            "full year instead of one week. It's the grid's cost story "
+                            "only — not affected by which technology you've selected.\n\n"
+                            "A handful of extreme-price hours (cold snaps, heat waves) can "
+                            "dominate the hourly line and make the rest of the year look "
+                            "flat. Click and drag on the graph to zoom in, or switch to "
+                            "**Monthly Box & Whisker** to see each month's typical range "
+                            "instead. In Box & Whisker view, each box covers the middle 50% "
+                            "of that month's hours, the line inside is the median, and dots "
+                            "mark outlier hours."
+                        )
+                        _cwf_methodology_caveat()
+
+                # --- Sub-tab 4: Winter vs. Summer peak detail pair (makes sense together — same
+                # metric, two seasons) ---
+                with chart_tab_seasonal:
+                    st.markdown("#### Winter and Summer Peak Comparison")
+                    st.caption("Uses the same dynamically-computed Winter/Summer Peak Weeks as the Weekly Grid Economics selector above.")
+
+                    w_start, w_end = winter_window if winter_window else WEEK_WINDOWS["Winter Peak Week (Jan 1-7)"]
+                    s_start, s_end = summer_window if summer_window else WEEK_WINDOWS["Summer Peak Week (Jul 15-21)"]
+                    winter_slice = results_df.iloc[w_start:w_end]
+                    summer_slice = results_df.iloc[s_start:s_end]
+                    winter_panel_label = _week_label('', w_start, w_end).strip(' ()')
+                    summer_panel_label = _week_label('', s_start, s_end).strip(' ()')
+
+                    combined_totals = pd.concat([winter_slice['Total_Avoided_Cost_MWh'], summer_slice['Total_Avoided_Cost_MWh']])
+                    zoom_cap = max(float(np.percentile(combined_totals, 90)) * 1.15, 1.0)
+                    pct_visible = float((combined_totals <= zoom_cap).mean() * 100)
+
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        st.markdown("###### Full scope")
+                        fig_seasonal = build_winter_summer_comparison_chart(
+                            winter_slice, summer_slice,
+                            winter_label=winter_panel_label, summer_label=summer_panel_label
+                        )
+                        st.plotly_chart(fig_seasonal, width="stretch")
+
+                        st.markdown(f"###### Zoomed in — typical range ({pct_visible:.0f}% of hours fully visible, capped at ${zoom_cap:,.0f}/MWh)")
+                        fig_seasonal_zoom = build_winter_summer_comparison_chart(
+                            winter_slice, summer_slice,
+                            winter_label=winter_panel_label, summer_label=summer_panel_label,
+                            y_range=(0, zoom_cap)
+                        )
+                        st.plotly_chart(fig_seasonal_zoom, width="stretch")
+                    with col_text:
+                        _chart_explainer(
+                            "Side-by-side comparison of the same 5 wholesale avoided-cost "
+                            "components (Wholesale Energy, Generation Capacity, "
+                            "Transmission Deferral, Distribution Deferral, Emissions "
+                            "Compliance) during the year's highest-stress winter week and "
+                            "highest-stress summer week, plotted on matching axes so the "
+                            "two seasons can be compared directly. One shared legend "
+                            "covers both panels — click an entry to toggle that component "
+                            "on both sides at once.\n\n"
+                            "The **Full scope** chart shows every hour, including the "
+                            "handful of extreme-price hours that can dwarf everything "
+                            "else. The **Zoomed in** chart below it shows the exact same "
+                            "data with the y-axis capped so the typical, \"meat and "
+                            "potatoes\" range is actually readable — a few of the tallest "
+                            "hours run off the top of this one, but they're already fully "
+                            "visible in the chart above."
+                        )
+                        _cwf_methodology_caveat()
+
+                # --- Sub-tab 5: Peaker Carrying Cost Breakdown (optional — only when the
+                # advanced peaker-cost inputs are configured) ---
+                with chart_tab_peaker:
+                    st.markdown("#### Next Planned Peaker Carrying Cost Breakdown")
+                    if ct_calc is not None:
+                        col_chart, col_text = st.columns([3, 2])
+                        with col_chart:
+                            st.caption("Annual gross carrying cost annuity and net avoided capacity credit ($/kW-yr).")
+                            fig_peaker_wf = plot_peaker_carrying_cost_breakdown(ct_calc)
+                            st.plotly_chart(fig_peaker_wf, width="stretch")
+                        with col_text:
+                            _chart_explainer(
+                                "This builds up the **Generation Capacity ($/kW-yr)** value "
+                                "used throughout the rest of the tool, using the Next "
+                                "Planned Peaker — a Simple-Cycle Combustion Turbine (CT / SCCT) — "
+                                "as the benchmark for what new capacity costs the utility to build:\n\n"
+                                "- **Capital Recovery = CAPEX × LFCR** — the annualized cost "
+                                "of building 1 kW of the peaker ($1,080/kW × 9.70% = $104.76/kW-yr "
+                                "under the central SERC Regional SCCT Composite benchmark). Levelized FCR "
+                                "accounts for utility WACC, depreciation tax shield (MACRS), corporate tax, "
+                                "and economic project life.\n"
+                                "- **+ Fixed O&M** — the annual cost to staff and maintain "
+                                "the plant ($25.00/kW-yr SERC benchmark).\n"
+                                "- **= Gross Carrying Cost** — what it costs to simply own "
+                                "and maintain the plant for a year ($129.76/kW-yr default benchmark).\n"
+                                "- **− E&AS Offset** (if any) — energy/ancillary profit offset; "
+                                "usually $0 in Southeast cost-of-service IRPs (Gross CONE).\n"
+                                "- **= Net Avoided Capacity** — the final number, fed back "
+                                "as the Generation Capacity scalar everywhere in this tool.\n\n"
+                                "**Default Benchmark:** SERC Regional Capacity Model ($129.76/kW-yr). "
+                                "**Alternate Source:** [Data | Electricity | 2025 | ATB | NLR](https://atb.nlr.gov/electricity/2025/data), "
+                                "*Electricity > Fossil Energy Technologies > Natural Gas: Combustion Turbine (CT)*."
+                            )
+                            _cwf_methodology_caveat()
+                    else:
+                        st.info("Peaker carrying cost inputs aren't configured for this run — nothing to show here. Enable the advanced capacity cost calculator in the sidebar to populate this chart.")
+
+                # --- Sub-tab 6: Capacity Risk Distribution & Local Feeder Stress pair (makes
+                # sense together — risk shape vs. where it's felt on the system) ---
+                with chart_tab_cwf:
+                    st.markdown("#### Southeast Capacity Risk Distribution & Local Feeder Stress")
+                    col_cwf1, col_cwf2, col_text = st.columns([3, 3, 2])
+                    with col_cwf1:
+                        cwf_view_mode = st.radio(
+                            "Diurnal Risk View",
+                            ["Seasonal Sample Day (100% per Season)", "Annual Risk Distribution"],
+                            index=0,
+                            horizontal=True,
+                            key="cwf_diurnal_view_toggle",
+                        )
+                        if "Sample Day" in cwf_view_mode:
+                            fig_cwf_dist = build_seasonal_grid_risk_chart(cwft_array, datetime_series, normalize_per_season=True)
+                        else:
+                            fig_cwf_dist = plot_southeast_cwf_distribution(cwft_array, datetime_series, include_shoulder=True)
+                        st.plotly_chart(fig_cwf_dist, width="stretch")
+                    with col_cwf2:
+                        fig_feeder = plot_feeder_vs_system_load(dist_weight_array, results_df['PCAF_Weight'].to_numpy(), datetime_series)
+                        st.plotly_chart(fig_feeder, width="stretch")
+                    with col_text:
+                        _chart_explainer(
+                            "Two diagnostic views of *when during the day* risk "
+                            "concentrates, based on the sidebar's chosen allocation "
+                            "methodology — not a dollar chart.\n\n"
+                            "- **Capacity Risk by Hour of Day** collapses the year's CWFT "
+                            "weights into a typical 24-hour shape, split Winter vs. "
+                            "Summer. It shows when Generation Capacity risk concentrates, "
+                            "and is a good way to sanity-check whether your chosen "
+                            "methodology lands where you'd expect.\n"
+                            "- **Feeder vs. Bulk Transmission Peaking** compares your "
+                            "chosen *local* feeder assumption (pink) against the *system-"
+                            "wide* top-100-price-hour weighting that always drives "
+                            "Transmission Deferral dollars (blue dashed, not "
+                            "configurable). If the two curves diverge, your local feeder "
+                            "assumption doesn't match system-wide price stress timing — "
+                            "worth a second look."
+                        )
+                        _cwf_methodology_caveat()
+
+                    st.markdown("---")
+                    st.markdown("#### Capacity Weighting Method Comparison (Monthly & Diurnal Risk Shape)")
+                    fig_method_comp = plot_system_stress_vs_weather_cwf_comparison(
+                        stress_cwft=cwft_array,
+                        weather_cwft=weather_comparator_cwft,
+                        datetime_series=datetime_series,
+                        stress_label=effective_cwf_method,
+                        weather_label="Southeast Dual-Peak Weather Reference",
+                    )
+                    st.plotly_chart(fig_method_comp, width="stretch")
+
+                    st.markdown("---")
+                    st.markdown("#### Top 100 Capacity-Risk Hours — Did Load Go Up, Down, or Flat?")
+                    col_risk_chart, col_risk_text = st.columns([3, 2])
+                    with col_risk_chart:
+                        top_risk_load_change = load_reduction[top_100_cwft_indices]
+                        fig_top_risk = build_top_risk_hours_chart(top_risk_load_change)
+                        st.plotly_chart(fig_top_risk, width="stretch")
+                    with col_risk_text:
+                        _chart_explainer(
+                            "The 100 hours this run's CWFT weighting treats as carrying the most "
+                            "generation-capacity risk, ranked left-to-right from the single most "
+                            "critical hour down to the 100th. Each is colored by whether the "
+                            "technology's load went **down** (green — eases the system exactly "
+                            "when capacity risk is highest), **up** (red — adds to risk right when "
+                            "it matters most), or stayed within "
+                            "±0.1 kW (gray — no meaningful response)."
+                        )
+
+                # --- Sub-tab 7: Overall Scorecard (most technical — lifetime discounted cash flow) ---
+                with chart_tab_lifetime:
+                    st.markdown("#### Lifetime Cash Flow")
+                    perspective = st.radio(
+                        "Perspective",
+                        options=["Utility", "Customer"],
+                        horizontal=True,
+                        help="Utility: grid savings captured vs. retail revenue given up. Customer: "
+                             "their bill savings vs. the net equipment cost they pay after any "
+                             "utility rebate."
+                    )
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        # Same underlying $ stream either way — one side's lost retail
+                        # revenue is the other side's bill savings — but discounted at
+                        # each party's own rate (utility WACC vs. the sidebar's Customer
+                        # Discount Rate), which can differ.
+
+                        if perspective == "Utility":
+                            retail_stream_disc = annual_lost_revenue * retail_pv_multipliers
+                            fig_lifetime = build_lifetime_npv_chart(
+                                years, grid_savings_disc, cost_stream=retail_stream_disc,
+                                benefit_name="Grid Savings (PV)",
+                                benefit_negative_name="Grid Cost (PV)",
+                                cost_name="Lost Retail Revenue (PV)",
+                                cost_negative_name="Revenue Gain (PV)",
+                                upfront_cost=utility_incentive + utility_admin_cost,
+                                upfront_name="Program Cost (Incentive + Admin)",
+                                om_stream=discounted_utility_om,
+                                om_name="Utility Ongoing O&M (PV)"
+                            )
+                        else:
+                            customer_stream_disc = annual_lost_revenue * customer_pv_multipliers
+                            fig_lifetime = build_lifetime_npv_chart(
+                                years, customer_stream_disc,
+                                benefit_name="Bill Savings (PV)",
+                                benefit_negative_name="Bill Increase (PV)",
+                                upfront_cost=net_customer_cost,
+                                upfront_name="Upfront Cost (after rebate)",
+                                om_stream=discounted_customer_om,
+                                om_name="Customer Ongoing O&M (PV)"
+                            )
+                        st.plotly_chart(fig_lifetime, width="stretch")
+
+                    if cash_flow_table_df is not None:
+                        with st.expander("📊 Detailed Multi-Year Cash Flow Stream (Cambium Milestone Interpolated)", expanded=False):
+                            st.caption(
+                                f"Evaluated across {len(years)} operating years starting {start_year} using milestone interpolation. "
+                                "Wholesale energy prices account for hourly non-linear duck-curve suppression and peak growth."
+                            )
+                            fmt_dict = {
+                                "Wholesale_Energy_Savings": "${:,.2f}",
+                                "Generation_Capacity_Savings": "${:,.2f}",
+                                "Transmission_Savings": "${:,.2f}",
+                                "Distribution_Savings": "${:,.2f}",
+                                "Emissions_Savings": "${:,.2f}",
+                                "Capacity_Emissions_Savings": "${:,.2f}",
+                                "Total_Grid_Savings": "${:,.2f}",
+                                "Lost_Retail_Revenue": "${:,.2f}",
+                                "Utility_Ongoing_OM": "${:,.2f}",
+                                "Customer_Ongoing_OM": "${:,.2f}",
+                                "Unit_Capacity_Cost_per_kW_yr": "${:,.2f}",
+                                "Unit_Trans_Value_per_kW_yr": "${:,.2f}",
+                                "Unit_Dist_Value_per_kW_yr": "${:,.2f}",
+                                "Unit_Carbon_Tax_per_Ton": "${:,.2f}",
+                                "Discount_Factor_Utility": "{:.4f}",
+                                "Discount_Factor_Customer": "{:.4f}",
+                                "Discounted_Grid_Savings": "${:,.2f}",
+                                "Discounted_Lost_Revenue": "${:,.2f}",
+                                "Discounted_Customer_Savings": "${:,.2f}",
+                                "Discounted_Utility_OM": "${:,.2f}",
+                                "Discounted_Customer_OM": "${:,.2f}",
+                                "Cumulative_Utility_Net_PV": "${:,.2f}",
+                            }
+                            st.dataframe(
+                                cash_flow_table_df.style.format({k: v for k, v in fmt_dict.items() if k in cash_flow_table_df.columns}),
+                                width="stretch"
+                            )
+                    with col_text:
+                        if perspective == "Utility":
+                            st.markdown(
+                                "**Utility view — dollars are in today's present value.** Future "
+                                "amounts are discounted back to present value, the same way the "
+                                "payback period and NPV figures on the Cost-Effectiveness Table are "
+                                "calculated, so this chart is the year-by-year detail behind those "
+                                "two headline numbers."
+                            )
+                            st.markdown(
+                                "- **Green bars** — whatever is *helping* the utility's net "
+                                "position that year: grid-side value created (avoided generation "
+                                "capacity, transmission, distribution, energy, and emissions "
+                                "costs), and — in the rare case the customer's bill actually goes "
+                                "*up* under Proposed — the extra retail revenue that comes with it."
+                            )
+                            st.markdown(
+                                "- **Red / pink bars** — whatever is *hurting* the utility's net "
+                                "position that year: the one-time \"Year 0\" program cost (rebate/"
+                                "incentive plus admin & marketing, both set in the sidebar, bright "
+                                "red), the recurring lost retail revenue from the customer buying "
+                                "less electricity (pink), or — in the rare case the technology adds "
+                                "grid stress instead of reducing it — negative grid savings."
+                            )
+                            st.markdown(
+                                "- **Dark line** — the running total (every green bar minus every "
+                                "red/pink one, added up year over year, starting from the Year 0 "
+                                "program cost). Where it crosses from negative to positive is the "
+                                "utility's **discounted payback year**; its value in the final year "
+                                "is the **net NPV**."
+                            )
+                            st.caption(
+                                "Colors follow each year's actual sign, not a fixed category — so a "
+                                "bar's color always means \"helps\" or \"hurts,\" even in an unusual "
+                                "year. This is the same cost basis as the Rate Impact Measure (RIM) "
+                                "test on the Cost-Effectiveness Table."
+                            )
+                            _cwf_methodology_caveat()
+                        else:
+                            st.markdown(
+                                "**Customer view — what the participant actually pays and gets "
+                                "back.** The \"Year 0\" red bar is their net out-of-pocket cost: "
+                                "full equipment/installation cost *minus* the utility incentive/"
+                                "rebate (both set in the sidebar)."
+                            )
+                            st.markdown(
+                                "- **Green bars** — the customer's retail bill savings each year "
+                                "from using less energy — the same underlying dollars as the Utility "
+                                "view's \"Lost Retail Revenue,\" just from the other side of the "
+                                "meter, and discounted at the sidebar's Customer Discount Rate "
+                                "instead of the utility's WACC."
+                            )
+                            st.markdown(
+                                "- **Red bars (beyond Year 0)** — only appear if the customer's "
+                                "bill actually goes *up* under Proposed in a given year; colors "
+                                "follow each year's actual sign, not a fixed category."
+                            )
+                            st.markdown(
+                                "- **Dark line** — cumulative net position, starting *negative* at "
+                                "the upfront cost. Where it crosses from negative to positive is the "
+                                "customer's own **discounted payback year** — the same number "
+                                "behind the Participant Cost Test (PCT) on the Cost-Effectiveness "
+                                "Table."
+                            )
+
+                # --- Sub-tab 8: Cost Duration Curve (full hourly detail, one month at a time) ---
+                with chart_tab_duration:
+                    st.markdown("#### Cost Duration Curve")
+                    st.caption(
+                        "Baseline vs. Proposed hourly cost for one month at a time, ordered by the sort mode "
+                        "below, with the hour-by-hour change shown underneath (green = Proposed saves money "
+                        "that hour, red = it costs more). Baseline and Proposed always stay paired to the "
+                        "same hour — the shape of the change panel is real hour-by-hour variability, not two "
+                        "independently-smoothed curves."
+                    )
+
+                    # KNOWN GAP (deferred 2026-09-25): under DR Mode, this simplified
+                    # load_reduction x Total_Avoided_Cost_MWh basis does NOT apply the
+                    # sidebar's Capacity Accreditation Factor derate that annual_grid_savings
+                    # (Scorecard / Lifetime Cash Flow) applies to just the Gen Capacity
+                    # component -- so this tab can overstate grid savings vs. those tabs
+                    # while DR Mode is active. Punted for now; revisit if DR Mode usage grows.
+                    grid_avoided = results_df['Total_Avoided_Cost_MWh'].to_numpy()
+                    all_temp_vals = results_df['Temperature_F'].to_numpy()
+                    all_datetimes = pd.to_datetime(results_df['Datetime'])
+
+                    month_label_list = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                    month_dropdown_options = month_label_list + ["Full Year"]
+                    col_month, col_basis, col_sort = st.columns(3)
+                    with col_month:
+                        selected_month_label = st.selectbox("Month", options=month_dropdown_options, index=0)
+                    is_full_year = selected_month_label == "Full Year"
+                    period_label = "the full year" if is_full_year else selected_month_label
+                    with col_basis:
+                        cost_basis = st.radio(
+                            "Cost basis",
+                            options=["Customer Bill Cost ($/hr)", "Grid Avoided Cost ($/hr)"],
+                            help="Customer = retail rate x load. Grid = wholesale/capacity avoided cost x load."
+                        )
+                    with col_sort:
+                        sort_mode = st.radio(
+                            "Sort by",
+                            options=["Cost (High to Low)", "Chronological", "Outdoor Temperature (Cold to Hot)"],
+                            help="Cost sorts into a classic duration-curve shape within the selected month. "
+                                 "Chronological is a normal time series. Temperature sorts coldest-to-hottest "
+                                 "left to right, using each hour's ODT."
+                        )
+
+                    if cost_basis == "Customer Bill Cost ($/hr)":
+                        baseline_cost_curve = baseline_cost_hr
+                        proposed_cost_curve = proposed_cost_hr
+                        duration_y_title = "Customer Bill Cost ($/hr)"
+                    else:
+                        baseline_cost_curve = (baseline_load / 1000.0) * grid_avoided
+                        proposed_cost_curve = (proposed_load / 1000.0) * grid_avoided
+                        duration_y_title = "Grid Avoided Cost ($/hr)"
+
+                    if is_full_year:
+                        month_mask = np.ones(len(all_datetimes), dtype=bool)
+                    else:
+                        selected_month_num = month_label_list.index(selected_month_label) + 1
+                        month_mask = all_datetimes.dt.month.to_numpy() == selected_month_num
+                    month_baseline = baseline_cost_curve[month_mask]
+                    month_proposed = proposed_cost_curve[month_mask]
+                    month_temp = all_temp_vals[month_mask]
+                    month_dt = all_datetimes[month_mask]
+
+                    if sort_mode == "Cost (High to Low)":
+                        order = np.argsort(-month_baseline)
+                        x_vals = np.arange(1, len(order) + 1)
+                        duration_x_title = f"Hour Rank within {period_label}, sorted by Baseline cost (highest to lowest)"
+                    elif sort_mode == "Outdoor Temperature (Cold to Hot)":
+                        order = np.argsort(month_temp)
+                        x_vals = np.arange(1, len(order) + 1)
+                        duration_x_title = f"Hour Rank within {period_label}, sorted by outdoor temperature (coldest to hottest)"
+                    else:
+                        order = np.arange(len(month_baseline))
+                        x_vals = month_dt
+                        duration_x_title = "Date"
+
+                    # Cap the y-axis at 10x the month's median hour, but never below the actual
+                    # max (so a normal, non-skewed month is never artificially clipped) -- a
+                    # single cold-snap or heat-wave hour can otherwise dwarf a whole month's view.
+                    combined_for_cap = np.concatenate([month_baseline, month_proposed])
+                    median_val = float(np.median(combined_for_cap))
+                    actual_max = float(np.max(combined_for_cap))
+                    duration_y_cap = min(actual_max, max(median_val * 10.0, 1.0)) if median_val > 0 else actual_max
+                    n_capped = int((combined_for_cap > duration_y_cap).sum()) if duration_y_cap < actual_max else 0
+
+                    fig_duration = build_cost_duration_chart(
+                        x_vals, month_baseline[order], month_proposed[order],
+                        x_title=duration_x_title, y_title=duration_y_title,
+                        change_y_title="Change ($/hr)",
+                        y_range=(0, duration_y_cap) if duration_y_cap < actual_max else None
+                    )
+                    st.plotly_chart(fig_duration, width="stretch")
+
+                    if n_capped > 0:
+                        st.caption(f"Y-axis capped at ${duration_y_cap:,.0f}/hr (10x {period_label}'s "
+                                   f"median hour) — **{n_capped}** hour(s) run higher than that, up to "
+                                   f"**${actual_max:,.0f}/hr**.")
+
+                    total_change = float((month_baseline - month_proposed).sum())
+                    st.caption(f"Total change in {period_label} under this cost basis: **${total_change:,.2f}** "
+                               f"({'net savings' if total_change >= 0 else 'net cost increase'}).")
+
+                    st.markdown("---")
+                    if is_full_year:
+                        st.markdown("##### Is It Predictable? (Hour of Day x Month, full year)")
+                        st.caption(
+                            "Average dollar impact in each hour-of-day / month cell across the whole year, "
+                            "using the cost basis selected above. A clean, consistent block of color means "
+                            "the pattern is predictable; a speckled, inconsistent grid means it's closer to "
+                            "random. The colorbar labels which direction is good and which is bad."
+                        )
+                        heatmap_values = baseline_cost_curve - proposed_cost_curve
+                        fig_heatmap = build_hour_month_heatmap(
+                            results_df['Datetime'], heatmap_values,
+                            title=f"{duration_y_title.replace(' ($/hr)', '')} Impact by Hour x Month",
+                            colorbar_title="$/hr"
+                        )
+                    else:
+                        st.markdown(f"##### Is It Predictable? (Day x Hour within {selected_month_label})")
+                        st.caption(
+                            "Actual dollar impact for each day/hour in this month (real values, not averaged "
+                            "away like the full-year view), using the cost basis selected above. A clean, "
+                            "consistent block of color means the pattern is predictable within the month; a "
+                            "speckled, inconsistent grid means it's closer to random. The colorbar labels which "
+                            "direction is good and which is bad. Pick \"Full Year\" above to see the "
+                            "season-level version instead."
+                        )
+                        heatmap_values = month_baseline - month_proposed
+                        fig_heatmap = build_day_hour_heatmap(
+                            month_dt, heatmap_values,
+                            title=f"{duration_y_title.replace(' ($/hr)', '')} Impact by Day x Hour ({selected_month_label})",
+                            colorbar_title="$/hr"
+                        )
+                    st.plotly_chart(fig_heatmap, width="stretch")
+
+                    st.markdown(
+                        "*Grid-side values above depend on the sidebar's CWF Allocation Methodology and Feeder "
+                        "Peaking Type — see this Charts tab's CWF-related sub-tabs for details.*"
+                    )
+
+                # --- Sub-tab 9: Cumulative Annual Cost (running total, utility + customer) ---
+                with chart_tab_cumulative:
+                    st.markdown("#### Annual Cumulative Cost to Operate")
+                    utility_cost_basis = st.radio(
+                        "Utility cost basis",
+                        options=[
+                            "RIM (Grid Savings vs. Lost Retail Revenue)",
+                            "TRC (Grid Savings Only — No Revenue Netting)",
+                        ],
+                        help="RIM (Rate Impact Measure): does this measure raise costs for other "
+                             "ratepayers? Nets grid savings against the utility's lost retail revenue. "
+                             "TRC (Total Resource Cost): is the wholesale/grid value created positive on "
+                             "its own, ignoring the retail-revenue transfer between utility and customer? "
+                             "Shows grid savings alone. Both mirror the same-named tests on the "
+                             "Cost-Effectiveness Table, but scoped to just this year's energy usage — "
+                             "neither one includes the one-time equipment, incentive, or admin cost; see "
+                             "the Lifetime Cash Flow tab for the full picture including those."
+                    )
+                    col_chart, col_text = st.columns([3, 2])
+                    with col_chart:
+                        # KNOWN GAP (deferred 2026-09-25): see matching note on the Cost
+                        # Duration Curve tab -- this tab's grid savings also don't apply
+                        # DR Mode's Capacity Accreditation Factor derate, so they can run
+                        # ahead of annual_grid_savings while DR Mode is active.
+                        grid_avoided_arr = results_df['Total_Avoided_Cost_MWh'].to_numpy()
+                        baseline_grid_cost_hr = (baseline_load / 1000.0) * grid_avoided_arr
+                        proposed_grid_cost_hr = (proposed_load / 1000.0) * grid_avoided_arr
+                        grid_diff_hr = proposed_grid_cost_hr - baseline_grid_cost_hr
+                        cust_diff_hr = proposed_cost_hr - baseline_cost_hr
+
+                        if utility_cost_basis.startswith("RIM"):
+                            # A drop in the customer's bill is retail revenue the utility no
+                            # longer collects, i.e. a cost to the utility -- subtracted, not added.
+                            utility_net_hr = grid_diff_hr - cust_diff_hr
+                            utility_row_title = "Utility Perspective — RIM Test (Grid Savings minus Lost Retail Revenue)"
+                        else:
+                            utility_net_hr = grid_diff_hr
+                            utility_row_title = "Utility Perspective — TRC Test (Grid Savings Only)"
+
+                        fig_cumulative = build_cumulative_cost_chart(
+                            results_df['Datetime'], utility_net_hr,
+                            baseline_cost_hr, proposed_cost_hr,
+                            utility_row_title=utility_row_title
+                        )
+                        st.plotly_chart(fig_cumulative, width="stretch")
+
+                        utility_net_annual = float(utility_net_hr.sum())
+                        cust_net_annual = float(cust_diff_hr.sum())
+                        st.caption(
+                            f"By Dec 31 — **Utility ({'RIM' if utility_cost_basis.startswith('RIM') else 'TRC'}):** "
+                            f"net {'benefit' if utility_net_annual <= 0 else 'cost'} of "
+                            f"${abs(utility_net_annual):,.0f} from this year's energy usage alone. "
+                            f"**Customer:** {'saves' if cust_net_annual <= 0 else 'costs'} "
+                            f"${abs(cust_net_annual):,.0f} on their bill."
+                        )
+                    with col_text:
+                        st.markdown(
+                            "**What this shows:** pure year-1 operating cash flow from energy usage — "
+                            "each hour's cost difference (Proposed minus Baseline) is added to a running "
+                            "total, so a line's height at any date is *the net effect Proposed has had so "
+                            "far that year*, and its height on Dec 31 is the full annual net difference. "
+                            "**Green (below zero) = cumulative savings so far; red (above zero) = "
+                            "cumulative added cost so far.** Both lines start at $0 on Jan 1 — one-time "
+                            "capital costs (equipment, incentive, admin) are deliberately left out here; "
+                            "see the Lifetime Cash Flow tab for those, plus the multi-year discounted "
+                            "payback and NPV they produce."
+                        )
+                        st.markdown(
+                            "- **Top panel — Utility** — nets grid-side savings (same Grid Avoided Cost "
+                            "basis as the Cost Duration Curve tab) against whichever cost-effectiveness "
+                            "test is selected above (RIM or TRC)."
+                        )
+                        st.markdown(
+                            "- **Bottom panel — Customer/Occupant** — the building's own retail electric "
+                            "bill difference, using the sidebar's selected tariff, accumulated the same way "
+                            "(this one doesn't change with the toggle above — the customer's bill is the "
+                            "customer's bill regardless of which utility-side test is selected)."
+                        )
+                        st.markdown(
+                            "- A line that keeps sinking further into green means the technology is "
+                            "consistently saving money in that perspective all year; a line that flattens, "
+                            "climbs back toward zero, or crosses into red means some months are giving "
+                            "that back — check the Cost Duration Curve or Weekly Grid Economics tabs for "
+                            "the hourly detail behind any inflection point you notice here."
+                        )
+                        st.caption(
+                            "*RIM and TRC here use one representative year's energy-usage dollars — "
+                            "whichever Planning Year is selected in the sidebar — with no capital cost and "
+                            "no multi-year escalation, degradation, or discounting applied. For the full "
+                            "multi-year, discounted version of these same tests (including PCT, the "
+                            "customer's own cost-effectiveness "
+                            "ratio), see the Cost-Effectiveness Table and Lifetime Cash Flow tabs.*"
+                        )
 
             # ------------------------------------------------------------------
-            # TAB 5: LIFETIME NPV & SCENARIO MANAGER
+            # TAB 5: SCENARIO MANAGER (save/compare runs)
             # ------------------------------------------------------------------
             with tab_scenarios:
-                st.markdown("### ⏳ Lifetime NPV Discounting & Case manager")
+                st.markdown("### Scenario Manager")
+                st.caption("Save the current run's key results under a name, then compare multiple runs side by side.")
+
+                if ("Southeast Dual-Peak" in selected_cwf_method) or ("Ambient Temperature Severity" in selected_cwf_method):
+                    st.info(
+                        f"**Comparing Grid Scenarios or Planning Years?** Your current Capacity Risk Allocation "
+                        f"method (**{selected_cwf_method}**) is a fixed calendar/temperature window that doesn't "
+                        f"reference Cambium grid data — it allocates capacity risk identically no matter which "
+                        f"Grid Scenario or Planning Year is selected. Saved runs below will still show different "
+                        f"$ totals across scenarios (energy prices and `cap_value` still change), but the *timing* "
+                        f"of when risk is assigned won't shift with the scenario (e.g. a high-solar future pushing "
+                        f"net-peak risk into the evening). For scenario-comparison analysis, consider switching to "
+                        f"**Cambium Price-Exceedance LOLP Proxy** in the sidebar's Capacity Risk Allocation (CWF) "
+                        f"section, which derives its risk weights from each scenario's own dispatch prices."
+                    )
+
+                with st.expander("📖 Cambium Future Scenario Reference & Documentation", expanded=False):
+                    scenario_bullets = "\n\n".join([
+                        f"• **{scen}**: {SCENARIO_DESCRIPTIONS.get(scen, '')}"
+                        for scen in SCENARIO_OPTIONS
+                    ])
+                    st.markdown(
+                        f"Detailed modeling assumptions, technology cost projections, and ReEDS IRA policy implementations:  \n"
+                        f"[Cambium 2024 Scenario Descriptions and Documentation]({CAMBIUM_DOC_URL})\n\n"
+                        f"{scenario_bullets}"
+                    )
                 
                 # Save scenario current run section
                 col_save1, col_save2 = st.columns([3, 1])
@@ -1754,28 +3770,117 @@ else:
                     scenario_run_name = st.text_input("Enter Scenario Run name to save", value="Base Run")
                 with col_save2:
                     st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-                    if st.button("💾 Save Current Run", type="secondary", use_container_width=True):
+                    if st.button("Save Current Run", type="secondary", width="stretch"):
+                        prov_info = system_stress_eval.get("provenance", {}) if system_stress_eval else {}
                         new_run = {
                             "Name": scenario_run_name,
-                            "Grid Scenario": selected_scenario,
-                            "Weather Case": weather_case,
+                            "States": ", ".join(target_states),
+                            "Grid Scenario": f"{selected_scenario} ({planning_year})",
+                            "Weather Case": f"{weather_case} ({meta_load_weather})",
+                            "Requested CWF": selected_cwf_method,
+                            "Effective CWF": effective_cwf_method,
+                            "EIA-861 Vintage": str(prov_info.get("crosswalk_vintage", "N/A")),
                             "Retail Tariff": tariff_name_label,
                             "Alignment": alignment_status,
                             "Net NPV ($)": npv_net_savings,
                             "RIM Ratio": rim_ratio,
-                            "ELCC proxy (%)": f"{elcc_reduction * 100:.1f}%",
+                            "Capacity Credit / Proxy Ratio": (
+                                f"{elcc_reduction * 100:.1f}%" if elcc_ratio_valid else "N/A"
+                            ),
                             "Gen Capacity savings ($)": annual_gen_cap_savings,
                             "T&D Deferral savings ($)": annual_trans_savings + annual_dist_savings,
-                            "Lost Revenue ($)": annual_lost_revenue
+                            "Lost Revenue ($)": annual_lost_revenue,
+                            # Everything needed to reproduce the Overview Scorecard, Cost-
+                            # Effectiveness Table, and NPV Waterfall Bridge charts for this run
+                            # without re-running the sidebar pipeline. All scalars/small labels --
+                            # no 8,760-hour arrays -- so this stays cheap to keep around.
+                            "_detail": {
+                                "npv_grid_savings": npv_grid_savings,
+                                "npv_retail_lost_revenue": npv_retail_lost_revenue,
+                                "npv_net_savings": npv_net_savings,
+                                "npv_program_cost": npv_program_cost,
+                                "npv_energy_savings": npv_energy_savings,
+                                "npv_capacity_savings": npv_capacity_savings,
+                                "trc_ratio": trc_ratio,
+                                "rim_ratio": rim_ratio,
+                                "pct_ratio": pct_ratio,
+                                "simple_payback": simple_payback,
+                                "discounted_payback": discounted_payback,
+                                "is_system_stress_selected": is_system_stress_selected,
+                                "selected_cwf_method": selected_cwf_method,
+                                "is_seasonal": is_seasonal,
+                                "winter_coincident_kw": winter_coincident_kw,
+                                "summer_coincident_kw": summer_coincident_kw,
+                                "accredited_capacity_kw": accredited_capacity_kw,
+                                "winter_split_pct": winter_split_pct,
+                                "coincidence_delta_str": coincidence_delta_str,
+                                "coincidence_ratio_label": coincidence_ratio_label,
+                                "elcc_reduction": elcc_reduction,
+                                "elcc_ratio_valid": elcc_ratio_valid,
+                                "load_reduction_max": float(load_reduction.max()),
+                                "load_reduction_sum_mwh": float(load_reduction.sum() / 1000.0),
+                                "tariff_name_label": tariff_name_label,
+                                "selected_scenario": selected_scenario,
+                                "weather_case": weather_case,
+                                "target_states": list(target_states),
+                                "dr_mode": dr_mode,
+                                "asset_life": asset_life,
+                                "discount_rate": discount_rate,
+                                "customer_discount_rate": customer_discount_rate,
+                                "baseline_col": baseline_col,
+                                "proposed_col": proposed_col,
+                                "epc_baseline": epc_baseline,
+                                "epc_proposed": epc_proposed,
+                                "coincidence_baseline": coincidence_baseline,
+                                "coincidence_proposed": coincidence_proposed,
+                                "epc_reduction": epc_reduction,
+                                "gross_measure_cost": gross_measure_cost,
+                                "utility_incentive": utility_incentive,
+                                "utility_admin_cost": utility_admin_cost,
+                                "utility_ongoing_om": utility_ongoing_om,
+                                "customer_ongoing_om": customer_ongoing_om,
+                                "npv_utility_ongoing_om": npv_utility_ongoing_om,
+                                "npv_customer_ongoing_om": npv_customer_ongoing_om,
+                                "annual_gen_cap_savings": annual_gen_cap_savings,
+                                "annual_energy_savings": annual_energy_savings,
+                                "annual_trans_savings": annual_trans_savings,
+                                "annual_dist_savings": annual_dist_savings,
+                                "annual_emissions_savings": annual_emissions_savings,
+                                "annual_grid_savings": annual_grid_savings,
+                                "annual_lost_revenue": annual_lost_revenue,
+                                "planning_year": planning_year,
+                                "cambium_qualified": bool(cambium_stress_eval.get("is_qualified")) if cambium_stress_eval else False,
+                                "cambium_active_hours": (
+                                    cambium_stress_eval.get("diagnostics", {}).get("active_hours")
+                                    if cambium_stress_eval else None
+                                ),
+                                "cambium_needed_bas": (
+                                    (cambium_stress_eval.get("needed_bas") or cambium_stress_eval.get("needed_geas") or [])
+                                    if cambium_stress_eval else []
+                                ),
+                                # Cost-Effectiveness Table
+                                "retail_energy_savings": retail_energy_savings,
+                                "retail_demand_savings": retail_demand_savings,
+                                "annual_net_savings": annual_net_savings,
+                                "avg_reduct_pcaf": avg_reduct_pcaf,
+                                "avg_reduct_dist": avg_reduct_dist,
+                                "cap_value": cap_value,
+                                "trans_value": trans_value,
+                                "dist_value": dist_value,
+                                "carbon_tax": carbon_tax,
+                                # NPV Waterfall Bridge
+                                "npv_bridge_df": npv_bridge_df.copy() if npv_bridge_df is not None else None,
+                                "selected_financial_method": selected_financial_method,
+                            },
                         }
                         st.session_state['saved_runs'].append(new_run)
                         st.success(f"Saved run '{scenario_run_name}' to scenario list!")
-                        
+
                 # Table of saved runs
                 if st.session_state['saved_runs']:
-                    st.markdown("#### 📊 Side-by-side run comparisons")
-                    runs_df = pd.DataFrame(st.session_state['saved_runs'])
-                    
+                    st.markdown("#### Side-by-side run comparisons")
+                    runs_df = pd.DataFrame([{k: v for k, v in r.items() if k != "_detail"} for r in st.session_state['saved_runs']])
+
                     st.dataframe(
                         runs_df.style.format({
                             "Net NPV ($)": "${:,.2f}",
@@ -1784,173 +3889,426 @@ else:
                             "T&D Deferral savings ($)": "${:,.2f}",
                             "Lost Revenue ($)": "${:,.2f}"
                         }),
-                        use_container_width=True, hide_index=True
+                        width="stretch", hide_index=True
                     )
-                    
-                    if st.button("🗑️ Clear saved runs"):
+
+                    if st.button("Clear saved runs"):
                         st.session_state['saved_runs'] = []
                         st.rerun()
+
+                    st.markdown("---")
+
+                    # A plain widget here would otherwise trigger a full top-to-bottom
+                    # script rerun on every toggle -- re-pulling Cambium data and
+                    # re-running the whole multi-year NPV pipeline for the LIVE sidebar
+                    # state, even though this section only ever reads pre-saved scalars.
+                    # @st.fragment scopes reruns to just this block instead, so switching
+                    # the picker is instant.
+                    @st.fragment
+                    def _render_scenario_reproduction():
+                        st.markdown("#### Reproduce key graphs for a saved run")
+                        st.caption(
+                            "Pulls the Overview Scorecard, Cost-Effectiveness Table, and NPV Waterfall "
+                            "Bridge charts from a saved run's own stored results -- it does not re-run "
+                            "the pipeline, so it reflects the sidebar settings that were active when that "
+                            "run was saved, not the current live sidebar."
+                        )
+                        run_labels = [f"{i+1}. {r['Name']}" for i, r in enumerate(st.session_state['saved_runs'])]
+                        picked_label = st.selectbox("Saved run to reproduce", options=run_labels, key="scenario_reproduce_picker")
+                        picked_run = st.session_state['saved_runs'][run_labels.index(picked_label)]
+                        d = picked_run.get("_detail")
+
+                        if d is None:
+                            st.info("This run was saved before this feature existed and has no stored detail to reproduce. Save a new run to use this section.")
+                        else:
+                            st.markdown(f"##### Overview Scorecard — *{picked_run['Name']}*")
+                            rcol_chart, rcol_net = st.columns([3.3, 1.2])
+                            with rcol_chart:
+                                fig_balance_r = build_economic_balance_chart(
+                                    npv_grid_savings=d["npv_grid_savings"],
+                                    npv_retail_lost_revenue=d["npv_retail_lost_revenue"],
+                                    npv_net_savings=d["npv_net_savings"],
+                                    npv_program_cost=d["npv_program_cost"],
+                                    npv_energy_savings=d["npv_energy_savings"],
+                                    npv_capacity_savings=d["npv_capacity_savings"],
+                                )
+                                st.plotly_chart(fig_balance_r, width="stretch", config={"displayModeBar": False}, key="repro_balance_chart")
+                            with rcol_net:
+                                st.markdown(
+                                    financial_metric_card_html(
+                                        label="Utility Net NPV",
+                                        value=f"{'+' if d['npv_net_savings'] >= 0 else '-'}${abs(d['npv_net_savings']):,.2f}",
+                                        sublabel="↑ Net Utility Benefit" if d['npv_net_savings'] >= 0 else "↓ Net Utility Cross-Subsidy",
+                                        is_positive=(d['npv_net_savings'] >= 0),
+                                        help_text="Grid Avoided Costs minus Utility Lost Revenue minus the one-time utility Rebate/Incentive and Admin & Marketing cost."
+                                    ),
+                                    unsafe_allow_html=True
+                                )
+
+                            rkpi1, rkpi2, rkpi3, rkpi4 = st.columns(4)
+                            with rkpi1:
+                                _ratio_card("Total Resource Cost (TRC)", d["trc_ratio"], "NPV Grid / (Measure + Admin)")
+                            with rkpi2:
+                                _ratio_card("Rate Impact Measure (RIM)", d["rim_ratio"], "NPV Grid / (Lost Rev + Program)")
+                            with rkpi3:
+                                sp_str_r = f"{d['simple_payback']:.1f} yrs" if d['simple_payback'] != float('inf') else "N/A"
+                                dp_str_r = f"{d['discounted_payback']:.1f} yrs" if d['discounted_payback'] != float('inf') else "N/A"
+                                st.metric(label="Participant Payback", value=sp_str_r, delta=f"Discounted: {dp_str_r}", delta_color="off")
+                            with rkpi4:
+                                if d["is_system_stress_selected"] or "Dual-Peak" in d["selected_cwf_method"]:
+                                    st.metric(
+                                        label="Winter Peak Capacity",
+                                        value=f"{d['winter_coincident_kw']:,.2f} kW",
+                                        delta=f"Summer: {d['summer_coincident_kw']:,.2f} kW | Blended: {d['accredited_capacity_kw']:,.2f} kW",
+                                        delta_color="off",
+                                    )
+                                else:
+                                    st.metric(label="Coincident Capacity", value=f"{d['accredited_capacity_kw']:,.2f} kW", delta_color="off")
+
+                            with st.expander("▸ Capacity Valuation Breakdown (saved run)", expanded=False):
+                                if d["is_seasonal"]:
+                                    r_metrics = [
+                                        f"Winter Peak Capacity Reduction ({d['winter_split_pct']:.0f}% Risk Weight)",
+                                        f"Summer Peak Capacity Reduction ({100.0 - d['winter_split_pct']:.0f}% Risk Weight)",
+                                        "Valued Generation Capacity (kW)",
+                                    ]
+                                    r_values = [
+                                        f"{d['winter_coincident_kw']:,.3f} kW",
+                                        f"{d['summer_coincident_kw']:,.3f} kW",
+                                        f"{d['accredited_capacity_kw']:,.3f} kW",
+                                    ]
+                                else:
+                                    r_metrics = ["Valued Generation Capacity (kW)"]
+                                    r_values = [f"{d['accredited_capacity_kw']:,.3f} kW"]
+                                r_metrics += [
+                                    "Annual Generation Capacity Avoided Cost ($/yr)", "Annual Wholesale Delivered Energy Savings ($/yr)",
+                                    "Annual Transmission & Distribution Deferral ($/yr)", "Annual Emissions Avoided Cost ($/yr)",
+                                    "Total Annual Grid Avoided Cost ($/yr)", "Annual Customer Bill Savings / Lost Revenue ($/yr)",
+                                    "Utility Net NPV ($)", "Total Resource Cost (TRC) Ratio", "Rate Impact Measure (RIM) Ratio",
+                                ]
+                                r_values += [
+                                    f"${d['annual_gen_cap_savings']:,.2f}", f"${d['annual_energy_savings']:,.2f}",
+                                    f"${(d['annual_trans_savings'] + d['annual_dist_savings']):,.2f}", f"${d['annual_emissions_savings']:,.2f}",
+                                    f"${d['annual_grid_savings']:,.2f}", f"${d['annual_lost_revenue']:,.2f}",
+                                    f"${d['npv_net_savings']:,.2f}",
+                                    "N/A" if np.isnan(d['trc_ratio']) else f"{d['trc_ratio']:.3f}",
+                                    "N/A" if np.isnan(d['rim_ratio']) else f"{d['rim_ratio']:.3f}",
+                                ]
+                                st.dataframe(pd.DataFrame({"Metric": r_metrics, "Value": r_values}), width="stretch", hide_index=True)
+
+                            st.markdown(f"##### Two-Sided Cost Effectiveness — *{picked_run['Name']}*")
+                            fig_two_sided_r = build_two_sided_cost_effectiveness_chart(
+                                annual_energy_savings=d["annual_energy_savings"],
+                                annual_gen_cap_savings=d["annual_gen_cap_savings"],
+                                annual_trans_savings=d["annual_trans_savings"],
+                                annual_dist_savings=d["annual_dist_savings"],
+                                annual_emissions_savings=d["annual_emissions_savings"],
+                                retail_energy_savings=d["retail_energy_savings"],
+                                retail_demand_savings=d["retail_demand_savings"],
+                                annual_net_savings=d["annual_net_savings"],
+                            )
+                            st.plotly_chart(fig_two_sided_r, width="stretch", config={"displayModeBar": False}, key="repro_two_sided_chart")
+
+                            st.markdown(f"##### NPV Waterfall Bridge — *{picked_run['Name']}*")
+                            if d.get("npv_bridge_df") is not None:
+                                fig_bridge_r = build_npv_waterfall_bridge_chart(d["npv_bridge_df"])
+                                st.plotly_chart(fig_bridge_r, width="stretch", config={"displayModeBar": False}, key="repro_bridge_chart")
+                            else:
+                                st.caption(
+                                    "This run was saved without an active multi-year waterfall bridge "
+                                    "(select 'Financially Consistent' financial methodology when saving a run to capture it)."
+                                )
+
+                    _render_scenario_reproduction()
                 else:
                     st.info("No saved runs. Give your current configuration a name and click **Save Current Run** to build a comparison database.")
+
+                st.markdown("---")
+                st.markdown("### 🌉 Reproducible Multi-Year NPV Methodology Waterfall Bridge")
+                st.caption("Step-by-step mathematical attribution isolating each valuation adjustment between the legacy and financially consistent valuation paths.")
+                
+                if npv_bridge_df is not None:
+                    fig_bridge = build_npv_waterfall_bridge_chart(npv_bridge_df)
+                    st.plotly_chart(fig_bridge, width="stretch", config={"displayModeBar": False})
                     
-                st.markdown("<hr>", unsafe_allow_html=True)
-                st.markdown("#### 📈 Discounted cash flow streams")
-                # Cash Flow Plotly Bar Chart
-                projected_grid_nominal = annual_grid_savings * grid_esc_factors * deg_factors
-                projected_grid_disc = annual_grid_savings * grid_pv_multipliers
-                
-                projected_lost_nominal = annual_lost_revenue * retail_esc_factors * deg_factors
-                projected_lost_disc = annual_lost_revenue * retail_pv_multipliers
-                
-                fig_lifetime = go.Figure()
-                fig_lifetime.add_trace(go.Bar(
-                    x=years, y=projected_grid_nominal,
-                    name='Nominal Grid savings', marker_color='#F59E0B'
-                ))
-                fig_lifetime.add_trace(go.Bar(
-                    x=years, y=projected_grid_disc,
-                    name='Discounted Grid NPV', marker_color='#0D9488'
-                ))
-                fig_lifetime.add_trace(go.Bar(
-                    x=years, y=projected_lost_disc,
-                    name='Discounted Lost Revenue NPV', marker_color='#EF4444'
-                ))
-                
-                fig_lifetime.update_layout(
-                    title="Nominal vs. Discounted present value streams",
-                    xaxis_title="Operating Year",
-                    yaxis_title="Annual value ($)",
-                    template="plotly_white",
-                    height=350,
-                    margin=dict(l=40, r=20, t=30, b=40),
-                    barmode='group',
-                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
-                )
-                st.plotly_chart(fig_lifetime, use_container_width=True)
+                    with st.expander("🔍 View Step-by-Step Waterfall Bridge Attribution Table", expanded=False):
+                        st.dataframe(
+                            npv_bridge_df.style.format({
+                                "Delta_NPV": "${:,.2f}",
+                                "Intermediate_NPV": "${:,.2f}",
+                                "Residual": "${:,.6f}",
+                            }),
+                            width="stretch",
+                            hide_index=True
+                        )
+                        st.markdown(
+                            """
+**Bridge Step Methodology Details:**
+1. **Legacy Baseline (Current Path)**: Unadjusted 2023$ Cambium energy prices discounted at nominal WACC, alongside escalated nominal capacity costs.
+2. **Deflate Energy Base (2023$ -> Start Year)**: Elevates base Cambium energy prices to the valuation start year dollar basis using $(1 + i)^{\\Delta y}$.
+3. **Harmonize Real / Nominal Discounting**: Aligns the discount rate to the selected cash flow basis using the Fisher relation: $1 + r_{\\text{nom}} = (1 + r_{\\text{real}})(1 + i)$.
+4. **Discount Timing Adjustment**: Accounts for cash flows occurring uniformly mid-year vs. end-of-year convention.
+5. **Exact Mathematical Residual**: Guaranteed $\$0.00$ residual, proving 100% mathematical closure.
+                            """
+                        )
+                elif selected_financial_method != "financially_consistent":
+                    st.info(
+                        "💡 To view the interactive NPV Methodology Waterfall Bridge, select **'Financially Consistent (Deflated Real / Harmonized Nominal)'** "
+                        "under **'⚖️ Financial Methodology & Dollar Basis'** in the sidebar."
+                    )
+                else:
+                    st.caption("Waterfall bridge is available when multi-year analysis is active.")
 
             # ------------------------------------------------------------------
-            # TAB 6: DEBUGGER & TOP VALUE HOURS EXPORT
+            # TAB 6: DIAGNOSTICS & TOP HOURS EXPORT
             # ------------------------------------------------------------------
-            with tab_top_hours:
-                st.markdown("### 🔍 Validation and top avoided cost constraint hours")
-                
-                # Check validation items
-                cwft_sum = cwft_array.sum()
-                capacity_math_ok = np.isclose(annual_gen_cap_savings, cap_value * (load_reduction * cwft_array).sum(), atol=1e-2)
-                shape_length_ok = (len(baseline_load) == 8760) and (len(proposed_load) == 8760)
-                
-                st.markdown("#### ⚙️ Validation checks")
-                col_chk1, col_chk2, col_chk3, col_chk4 = st.columns(4)
-                with col_chk1:
-                    if np.isclose(cwft_sum, 1.0, atol=1e-3):
-                        st.success(f"✓ Sum(CWFT) = {cwft_sum:.4f}")
-                    else:
-                        st.error(f"✗ Sum(CWFT) = {cwft_sum:.4f}")
-                with col_chk2:
-                    if capacity_math_ok:
-                        st.success(f"✓ Capacity ECC x EPC matches")
-                    else:
-                        st.warning(f"⚠ Capacity ECC x EPC warning")
-                with col_chk3:
-                    if shape_length_ok:
-                        st.success(f"✓ Shapes match 8760 hrs")
-                    else:
-                        st.error(f"✗ Shapes mismatch 8760 hrs")
-                with col_chk4:
-                    st.info(f"⚡ Mapped: Energy $\\rightarrow$ `{mapped_e_col}`, Carbon $\\rightarrow$ `{mapped_c_col}`")
-                        
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.markdown("#### 🧮 Capacity avoided cost mathematical trace")
-                st.markdown(
-                    f"""This trace proves the causality between building load shape reduction and capacity credits.
+            with tab_diagnostics:
+                st.markdown("### Diagnostics & Load Response")
+                st.markdown("Validation checks, a capacity-math trace, and hour-by-hour tables showing whether the technology actually responded to grid price signals.")
+
+                with st.expander("Validation checks & capacity math trace", expanded=False):
+                    # Check validation items
+                    cwft_sum = cwft_array.sum()
+                    capacity_math_ok = np.isclose(annual_gen_cap_savings, cap_value * accredited_capacity_kw, atol=1e-2)
+                    shape_length_ok = (len(baseline_load) == 8760) and (len(proposed_load) == 8760)
+
+                    st.markdown("#### Validation checks")
+                    col_chk1, col_chk2, col_chk3, col_chk4 = st.columns(4)
+                    with col_chk1:
+                        if np.isclose(cwft_sum, 1.0, atol=1e-3):
+                            st.success(f"Sum(CWFT) = {cwft_sum:.4f}")
+                        else:
+                            st.error(f"Sum(CWFT) = {cwft_sum:.4f}")
+                    with col_chk2:
+                        if capacity_math_ok:
+                            st.success("Capacity ECC x EPC matches")
+                        else:
+                            st.warning("Capacity ECC x EPC warning")
+                    with col_chk3:
+                        if shape_length_ok:
+                            st.success("Shapes match 8760 hrs")
+                        else:
+                            st.error("Shapes mismatch 8760 hrs")
+                    with col_chk4:
+                        st.info(f"Mapped: Energy $\\rightarrow$ `{mapped_e_col}`, Carbon $\\rightarrow$ `{mapped_c_col}`")
+
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    st.markdown("#### Capacity avoided cost mathematical trace")
+                    st.markdown(
+                        f"""This trace proves the causality between building load shape reduction and capacity credits.
 - **Generation Capacity avoided costs:**
-  $$\\text{{Capacity Credit}} = \\text{{ECC}} \\times \\text{{EPC Reduction}} = \\${cap_value:,.2f}/\\text{{kW-yr}} \\times {epc_reduction:.4f}\\text{{ kW}} = \\mathbf{{\\${cap_value * epc_reduction:,.2f}/\\text{{yr}}}}$$
-  *(Matches Gen Capacity Avoided Costs: **${annual_gen_cap_savings:,.2f}/yr**)*
+  $$\\text{{Capacity Credit}} = \\text{{ECC}} \\times \\text{{Technical EPC Reduction}} \\times \\text{{Accreditation Factor}} = \\${cap_value:,.2f}/\\text{{kW-yr}} \\times {epc_reduction:.4f}\\text{{ kW}} \\times {dr_capacity_derate:.2f} = \\mathbf{{\\${cap_value * accredited_capacity_kw:,.2f}/\\text{{yr}}}}$$
+  *(Matches Gen Capacity Avoided Costs: **${annual_gen_cap_savings:,.2f}/yr**{" — Accreditation Factor = 100% outside DR Mode" if not dr_mode else f" — Accreditation Factor set via the DR sidebar's Capacity Accreditation Factor ({dr_capacity_derate*100:.0f}%)"})*
 - **Transmission Deferral avoided costs:**
   $$\\text{{Transmission Credit}} = \\text{{Transmission Scalar}} \\times \\text{{Peak Avg Reduction}} = \\${trans_value:,.2f}/\\text{{kW-yr}} \\times {avg_reduct_pcaf:.4f}\\text{{ kW}} = \\mathbf{{\\${trans_value * avg_reduct_pcaf:,.2f}/\\text{{yr}}}}$$
   *(Matches Transmission Deferral Avoided Costs: **${annual_trans_savings:,.2f}/yr**)*
 - **Distribution Deferral avoided costs:**
-  $$\\text{{Distribution Credit}} = \\text{{Distribution Scalar}} \\times \\text{{Peak Avg Reduction}} = \\${dist_value:,.2f}/\\text{{kW-yr}} \\times {avg_reduct_pcaf:.4f}\\text{{ kW}} = \\mathbf{{\\${dist_value * avg_reduct_pcaf:,.2f}/\\text{{yr}}}}$$
+  $$\\text{{Distribution Credit}} = \\text{{Distribution Scalar}} \\times \\text{{Feeder Peak Avg Reduction}} = \\${dist_value:,.2f}/\\text{{kW-yr}} \\times {avg_reduct_dist:.4f}\\text{{ kW}} = \\mathbf{{\\${dist_value * avg_reduct_dist:,.2f}/\\text{{yr}}}}$$
   *(Matches Distribution Deferral Avoided Costs: **${annual_dist_savings:,.2f}/yr**)*
 """
+                    )
+
+                st.markdown("---")
+                st.markdown("#### Export Hourly Cost Data")
+                st.caption(
+                    "The full 8,760-hour wholesale price, avoided-cost, and retail rate series for this "
+                    "exact run (current state/scenario/planning year/CWF/tariff selections) — useful for "
+                    "designing a synthetic load profile outside the tool, e.g. a battery dispatch "
+                    "schedule that charges during the cheapest hours and discharges during the priciest "
+                    "ones, to test against the Load Response Diagnostics tables below. Includes the "
+                    "hourly retail rate so a TOU tariff's own peak/off-peak windows — which don't "
+                    "necessarily line up with wholesale price timing — can be designed against too."
                 )
-                st.markdown("<hr>", unsafe_allow_html=True)
-                
-                # Top value hours selection
-                st.markdown("#### 🔑 Top avoided cost constraint hours")
-                st.markdown("Exposes hours with highest value to verify temperature coincidences and clean calendar shifts.")
-                
-                top_limit = st.slider("Select number of peak hours to export", min_value=10, max_value=100, value=50, step=10)
-                
-                sort_col = st.selectbox("Sort top hours by:", ["Total avoided cost rate ($/MWh)", "CWFT weight", "Wholesale marginal energy price ($/MWh)"])
-                
-                results_df_present = results_df.copy()
-                results_df_present.rename(columns={
-                    'Hour': 'Hour index',
-                    'Datetime': 'Date & Time',
-                    'Cambium_Energy_MWh': 'Wholesale marginal energy price ($/MWh)',
-                    'Gen_Capacity_Value_MWh': 'Generation capacity component ($/MWh)',
-                    'Trans_Value_MWh': 'Transmission component ($/MWh)',
-                    'Dist_Value_MWh': 'Distribution component ($/MWh)',
-                    'Emissions_Value_MWh': 'Emissions component ($/MWh)',
-                    'Total_Avoided_Cost_MWh': 'Total avoided cost rate ($/MWh)',
-                    'CWFT': 'CWFT weight'
-                }, inplace=True)
-                
-                top_hours = results_df_present.sort_values(by=sort_col, ascending=False).head(top_limit)
-                
-                st.dataframe(
-                    top_hours[[
-                        'Hour index', 'Date & Time', 'Temperature_F', 'Wholesale marginal energy price ($/MWh)',
-                        'Generation capacity component ($/MWh)', 'Transmission component ($/MWh)',
-                        'Distribution component ($/MWh)', 'Emissions component ($/MWh)',
-                        'Total avoided cost rate ($/MWh)', 'CWFT weight'
-                    ]].style.format({
-                        'Date & Time': lambda x: x.strftime('%b %d, %H:%M'),
-                        'Temperature_F': '{:.1f} °F',
-                        'Wholesale marginal energy price ($/MWh)': '${:,.2f}',
-                        'Generation capacity component ($/MWh)': '${:,.2f}',
-                        'Transmission component ($/MWh)': '${:,.2f}',
-                        'Distribution component ($/MWh)': '${:,.2f}',
-                        'Emissions component ($/MWh)': '${:,.2f}',
-                        'Total avoided cost rate ($/MWh)': '${:,.2f}',
-                        'CWFT weight': '{:.6f}'
-                    }),
-                    use_container_width=True, hide_index=True
-                )
-                
-                debug_csv = top_hours.to_csv(index=False).encode('utf-8')
+                export_df = pd.DataFrame({
+                    "Hour index": results_df['Hour'],
+                    "Date & Time": pd.to_datetime(results_df['Datetime']),
+                    "Temperature (°F)": results_df['Temperature_F'],
+                    "Wholesale Energy Price ($/MWh)": results_df['Cambium_Energy_MWh'],
+                    "Generation Capacity Value ($/MWh)": results_df['Gen_Capacity_Value_MWh'],
+                    "Transmission Value ($/MWh)": results_df['Trans_Value_MWh'],
+                    "Distribution Value ($/MWh)": results_df['Dist_Value_MWh'],
+                    "Emissions Value ($/MWh)": results_df['Emissions_Value_MWh'],
+                    "Total Grid Avoided Cost ($/MWh)": results_df['Total_Avoided_Cost_MWh'],
+                    "CWFT Weight": results_df['CWFT'],
+                    "Weather Comparator CWFT Weight": weather_comparator_cwft,
+                    "CWF Requested Method": selected_cwf_method,
+                    "CWF Effective Method": effective_cwf_method,
+                    "EIA Portfolio Stress Signal (MW)": (
+                        system_stress_eval["portfolio_stress_signal_mw"]
+                        if system_stress_eval is not None
+                        else np.full(len(results_df), np.nan)
+                    ),
+                    "EIA Portfolio Gross Demand (MW)": (
+                        system_stress_eval["portfolio_demand_mw"]
+                        if system_stress_eval is not None
+                        else np.full(len(results_df), np.nan)
+                    ),
+                    "EIA Portfolio Wind Generation (MW)": (
+                        system_stress_eval["portfolio_wind_mw"]
+                        if system_stress_eval is not None
+                        else np.full(len(results_df), np.nan)
+                    ),
+                    "EIA Portfolio Solar Generation (MW)": (
+                        system_stress_eval["portfolio_solar_mw"]
+                        if system_stress_eval is not None
+                        else np.full(len(results_df), np.nan)
+                    ),
+                    "Hourly Generation Capacity Savings ($/hr)": gen_cap_savings_h,
+                    "Retail Energy Rate ($/kWh)": hourly_retail_rate,
+                    "Baseline Customer Bill Cost ($/hr)": baseline_cost_hr,
+                    "Proposed Customer Bill Cost ($/hr)": proposed_cost_hr,
+                    "Baseline Load (kW)": baseline_load,
+                    "Proposed Load (kW)": proposed_load,
+                })
                 st.download_button(
-                    label=f"📥 Download Top {top_limit} Stress Hours CSV",
-                    data=debug_csv,
-                    file_name=f"top_{top_limit}_stress_hours.csv",
+                    "Download Full Year Hourly Cost Data (CSV)",
+                    export_df.to_csv(index=False).encode('utf-8'),
+                    file_name="hourly_wholesale_retail_and_avoided_cost.csv",
                     mime="text/csv",
-                    use_container_width=True
+                    width="stretch"
                 )
 
-            # ------------------------------------------------------------------
-            # TAB 7: CALIBRATION GUIDE
-            # ------------------------------------------------------------------
-            with tab_guide:
-                st.markdown("### 🌡️ EPW & Weather Calibration Guide")
-                st.markdown(
-                    """To conduct a valid Marginal Cost study for electric heat pumps, water heaters, or battery storage, 
-the simulated hourly demand shapes must line up with the grid dataset chronologically."""
-                )
-                
-                st.warning(
-                    "⚠️ **CRITICAL ALIGNMENT RULES:**\n\n"
-                    "1. **Weather Year Sync:** Ensure your building simulator uses the **2012 AMY (Actual Meteorological Year)** weather file (`.epw`). Mismatched years displace winter cold snaps, skewing the capacity coincidence value.\n\n"
-                    "2. **Calendar Shift:** 2012 began on a **Sunday**. Ensure your load simulation starts on a Sunday so weekend occupied patterns align with Cambium grid weekday rate periods.\n\n"
-                    "3. **Standard Time:** Standardize on **Local Standard Time (LST)** year-round. Mismatched daylight savings transitions displace load spikes by 1 hour, incorrectly zeroing out capacity savings."
+                st.markdown("---")
+                st.markdown("#### Load Response Diagnostics")
+                st.caption(
+                    "Cross-references each hour's grid cost against whether the technology actually "
+                    "responded to it, surfacing four patterns: expensive hours where it helped (or hurt), "
+                    "expensive hours where it did nothing, cheap hours where it shifted load in to take "
+                    "advantage, and cheap hours where it did nothing. Uses the same Grid Avoided Cost "
+                    "basis as the Cost Duration Curve tab. 'High' and 'low' cost are evaluated **within "
+                    "each calendar month**, not against the whole year — otherwise a uniformly cheap month "
+                    "(e.g. April) would crowd out every other month's low-cost pool, and a technology "
+                    "would get unfairly penalized for not shifting load into August's cheapest hours just "
+                    "because they're still pricier than a typical April hour."
                 )
 
-            # ------------------------------------------------------------------
-            # TAB 8: AMY WEATHER GENERATOR (diyepw)
-            # ------------------------------------------------------------------
-            with tab_weather_gen:
-                render_weather_generator("results")
+                col_p1, col_p2, col_p3 = st.columns(3)
+                with col_p1:
+                    hours_per_month = st.slider(
+                        "Hours per month defining 'high' / 'low' cost", min_value=5, max_value=150, value=40, step=5,
+                        help="Within each calendar month, the N highest-cost and N lowest-cost hours (by "
+                             "Grid Avoided Cost) define that month's contribution to the 'high cost' and "
+                             "'low cost' pools below -- so every month is judged against its own price "
+                             "range, not the year's."
+                    )
+                with col_p2:
+                    response_threshold_pct = st.slider(
+                        "Response threshold (% of baseline load)", min_value=0.0, max_value=25.0, value=5.0, step=0.5,
+                        help="A load change smaller than this percentage of that hour's baseline load counts "
+                             "as 'no response' rather than a real behavioral change."
+                    )
+                with col_p3:
+                    rows_per_table = st.slider("Rows per table", min_value=10, max_value=200, value=100, step=10)
+
+                grid_avoided_diag = results_df['Total_Avoided_Cost_MWh'].to_numpy()
+                diag_cost_hr = (baseline_load / 1000.0) * grid_avoided_diag
+                diag_value_hr = (load_reduction / 1000.0) * grid_avoided_diag  # + = saved, - = cost more
+
+                response_mask = np.abs(load_reduction) >= (response_threshold_pct / 100.0) * np.maximum(baseline_load, 1e-6)
+
+                # High/low cost are ranked WITHIN each calendar month rather than across the
+                # whole year, so every month contributes its own relatively-expensive and
+                # relatively-cheap hours instead of one uniformly cheap/pricey month dominating
+                # the pool (see caption above).
+                month_of_hour = pd.to_datetime(results_df['Datetime']).dt.month.to_numpy()
+                high_cost_mask = np.zeros(len(diag_cost_hr), dtype=bool)
+                low_cost_mask = np.zeros(len(diag_cost_hr), dtype=bool)
+                for m in range(1, 13):
+                    month_idx = np.where(month_of_hour == m)[0]
+                    if len(month_idx) == 0:
+                        continue
+                    month_costs = diag_cost_hr[month_idx]
+                    k = min(hours_per_month, len(month_idx))
+                    high_cost_mask[month_idx[np.argsort(-month_costs)[:k]]] = True
+                    low_cost_mask[month_idx[np.argsort(month_costs)[:k]]] = True
+
+                diag_df = pd.DataFrame({
+                    "Date & Time": pd.to_datetime(results_df['Datetime']).dt.strftime('%b %d, %H:%M'),
+                    "Temperature (°F)": results_df['Temperature_F'].to_numpy(),
+                    "Grid Avoided Cost ($/hr)": diag_cost_hr,
+                    "Baseline Load (kW)": baseline_load,
+                    "Proposed Load (kW)": proposed_load,
+                    "Load Change (kW)": load_reduction,
+                    "$ Impact ($/hr)": diag_value_hr,
+                })
+
+                def _response_table(title, caption, mask, sort_col, ascending, sort_by_abs=False):
+                    # sort_by_abs ranks by the magnitude of sort_col instead of its raw
+                    # signed value, so a big "made it worse" hour surfaces at the top
+                    # alongside a big "saved a lot" hour instead of sinking to the bottom
+                    # just because it's negative. Only meaningful for columns that can
+                    # actually go negative ($ Impact, Load Change) -- the cost columns
+                    # used by the "No Response" tables are already >= 0, so abs() there
+                    # is a no-op and ascending/descending keeps its current meaning
+                    # (priciest-of-the-expensive or cheapest-of-the-cheap first).
+                    if sort_by_abs:
+                        subset = diag_df[mask].assign(_sort_key=diag_df.loc[mask, sort_col].abs()) \
+                            .sort_values('_sort_key', ascending=False).drop(columns='_sort_key').head(rows_per_table)
+                    else:
+                        subset = diag_df[mask].sort_values(sort_col, ascending=ascending).head(rows_per_table)
+                    with st.container(border=True):
+                        st.markdown(f"##### {title}")
+                        st.caption(f"{caption} ({int(mask.sum())} qualifying hour(s); showing up to {rows_per_table}.)")
+                        st.dataframe(
+                            subset.style.format({
+                                "Temperature (°F)": "{:.1f}",
+                                "Grid Avoided Cost ($/hr)": "${:,.2f}",
+                                "Baseline Load (kW)": "{:.2f}",
+                                "Proposed Load (kW)": "{:.2f}",
+                                "Load Change (kW)": "{:+.2f}",
+                                "$ Impact ($/hr)": "${:+,.2f}",
+                            }),
+                            width="stretch", hide_index=True, height=320
+                        )
+                        st.download_button(
+                            "Download CSV", subset.to_csv(index=False).encode('utf-8'),
+                            file_name=f"{title.lower().replace(' ', '_').replace('—', '-')}.csv",
+                            mime="text/csv", width="stretch", key=f"dl_{title}"
+                        )
+
+                row1_col1, row1_col2 = st.columns(2)
+                with row1_col1:
+                    _response_table(
+                        "High Cost — Technology Responded",
+                        "Expensive hours where the technology responded, sorted by the size of the $ impact so the biggest hits and misses show first (a negative $ Impact means it made an expensive hour worse).",
+                        high_cost_mask & response_mask, "$ Impact ($/hr)", False, sort_by_abs=True
+                    )
+                with row1_col2:
+                    _response_table(
+                        "High Cost — No Response",
+                        "Missed-opportunity hours: hours that were expensive relative to their own month where the technology's load barely changed.",
+                        high_cost_mask & ~response_mask, "Grid Avoided Cost ($/hr)", False
+                    )
+
+                row2_col1, row2_col2 = st.columns(2)
+                with row2_col1:
+                    _response_table(
+                        "Low Cost — Load Shifted Here",
+                        "Cheap-hour arbitrage: hours that were inexpensive relative to their own month where the technology deliberately used more power (e.g. pre-heating/cooling, battery charging), sorted by the size of the load change so the biggest responses show first.",
+                        low_cost_mask & response_mask, "Load Change (kW)", True, sort_by_abs=True
+                    )
+                with row2_col2:
+                    _response_table(
+                        "Low Cost — No Response",
+                        "Unused opportunity: hours that were inexpensive relative to their own month where the technology didn't take advantage.",
+                        low_cost_mask & ~response_mask, "Grid Avoided Cost ($/hr)", True
+                    )
+
+                st.markdown("---")
+                top_risk_mask = np.zeros(len(diag_cost_hr), dtype=bool)
+                top_risk_mask[top_100_cwft_indices] = True
+                _response_table(
+                    "Top 100 Capacity-Risk Hours",
+                    "The 100 hours this run's CWFT weighting treats as carrying the most generation-capacity risk — not a cost-pool table like the four above, but the diagnostic counterpart to the Capacity Risk & Feeder Stress tab's up/down/flat chart. Sorted by the size of the $ impact so the biggest hits and misses show first.",
+                    top_risk_mask, "$ Impact ($/hr)", False, sort_by_abs=True
+                )
+
+            # Persistent disclaimer at the base of the valuation dashboard
+            st.markdown(TOOL_DISCLAIMER_HTML, unsafe_allow_html=True)
 
         except Exception as e:
-            st.error(f"❌ **Data Processing/CSV Parsing Error:** {str(e)}")
+            st.error(f"**Data Processing/CSV Parsing Error:** {str(e)}")
             st.info("Check your inputs and file paths. Ensure files represent exactly 8760 hours.")
+            if st.button("🏠 Return to Info & Setup Screen", key="error_back_home", type="primary"):
+                st.session_state['simulation_executed'] = False
+                st.rerun()
